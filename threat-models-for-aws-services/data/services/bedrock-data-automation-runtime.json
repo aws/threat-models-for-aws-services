@@ -1,0 +1,1178 @@
+{
+  "metadata": {
+    "name": "bedrock-data-automation-runtime",
+    "id": "dea295cf-f31e-57f9-8673-bf3b2100a036",
+    "overview": "Amazon Bedrock Data Automation Runtime processes unstructured content, such as documents, images, audio, and video, using generative AI. It converts this content into structured output that applications and business workflows can consume. It helps teams build document processing, media analysis, and retrieval-augmented generation solutions without orchestrating multiple models.\n\nProcessing follows output settings and extraction schemas that you define in advance. Results can include summaries, transcripts, detected text and logos, content moderation findings, and custom fields. Asynchronous jobs write results to Amazon S3, while small images and documents can also be processed synchronously with immediate results.\n\nConfidence scores and visual grounding help you validate extracted insights before use. Optional sensitive data detection can identify and mask personal information in results. Processing uses cross-Region inference.",
+    "category": "MACHINE_LEARNING_AND_AI",
+    "identifiers": {
+      "iam": [
+        "bedrock"
+      ],
+      "fullName": "Runtime for Amazon Bedrock Data Automation",
+      "shortName": "Amazon Bedrock Data Automation",
+      "cfn": [
+        "AWS::Bedrock"
+      ],
+      "config": [
+        "AWS::Bedrock"
+      ]
+    },
+    "useCases": [
+      "Automate intelligent document processing for loan packets, invoices, pay stubs, and forms by splitting, classifying, and extracting fields into structured data for downstream business systems.",
+      "Analyze video and image libraries to generate scene and chapter summaries, detect on-screen text and logos, and flag unsafe or explicit content for brand safety and contextual advertising.",
+      "Transcribe and summarize call recordings and meetings with speaker labeling, while detecting and masking personal information.",
+      "Parse multimodal documents that contain figures, charts, and tables during knowledge base ingestion to improve retrieval-augmented generation answers.",
+      "Run event-driven content pipelines where job completion notifications trigger downstream workflow steps such as human review, storage, or search indexing."
+    ],
+    "relationshipToOtherNamespaces": [
+      {
+        "namespace": "bedrock-data-automation",
+        "relationship": "Control-plane (build-time) counterpart. Data automation projects and blueprints created there are referenced by runtime invocations (dataAutomationProjectArn, blueprintArn). It also hosts the CloudFormation-provisioned BDA resources (CreateDataAutomationProject, CreateBlueprint).",
+        "reference": "https://docs.aws.amazon.com/general/latest/gr/bedrock.html"
+      },
+      {
+        "namespace": "bedrock",
+        "relationship": "Shares the Amazon Bedrock IAM service prefix (bedrock:InvokeDataAutomationAsync, bedrock:InvokeDataAutomation, bedrock:GetDataAutomationStatus) and resource types (data-automation-invocation-job, data-automation-profile). Sensitive data detection uses Amazon Bedrock Guardrails sensitive information filters.",
+        "reference": "https://docs.aws.amazon.com/service-authorization/latest/reference/list_bedrock.html"
+      },
+      {
+        "namespace": "bedrock-agent",
+        "relationship": "Amazon Bedrock Knowledge Bases can use BDA as a multimodal parser during ingestion. The knowledge base service role must be granted bedrock:InvokeDataAutomationAsync and bedrock:GetDataAutomationStatus.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/kb-permissions.html"
+      },
+      {
+        "namespace": "s3",
+        "relationship": "Input assets are read from caller-specified S3 URIs, and async (and optionally sync) results are written to S3 output URIs, including redacted and unredacted result files.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/bda-using-api.html"
+      },
+      {
+        "namespace": "kms",
+        "relationship": "Optional customer managed key encryption via encryptionConfiguration. BDA creates KMS grants (DescribeKey, GenerateDataKey, Decrypt) for async invocations and uses an account-ID encryption context.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/encryption-bda.html"
+      },
+      {
+        "namespace": "eventbridge",
+        "relationship": "When eventBridgeEnabled is set, BDA job lifecycle events (Job Created, Succeeded, Failed With Client Error, Failed With Service Error) are sent to EventBridge with source aws.bedrock on a best-effort basis.",
+        "reference": "https://docs.aws.amazon.com/eventbridge/latest/ref/events-ref-bedrock.html"
+      },
+      {
+        "namespace": "cloudtrail",
+        "relationship": "Records Amazon Bedrock API calls, including BDA invocations, and the KMS grant and cryptographic calls BDA makes on the caller's behalf. CloudTrail lists BDA invocation activity among its data events, and it does not log data events by default.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html"
+      },
+      {
+        "namespace": "sfn",
+        "relationship": "Step Functions workflows can start BDA async jobs through a service integration and poll GetDataAutomationStatus with Wait and Choice states.",
+        "reference": "https://aws.amazon.com/blogs/machine-learning/automate-the-creation-of-handout-notes-using-amazon-bedrock-data-automation/"
+      },
+      {
+        "namespace": "iam",
+        "relationship": "Access is governed by IAM identity-based policies with resource-level permissions and tag-based (ABAC) conditions. BDA resources have no resource-based policies.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/security_iam_service-with-iam.html"
+      },
+      {
+        "namespace": "ec2",
+        "relationship": "Interface VPC endpoints (AWS PrivateLink) com.amazonaws.region.bedrock-data-automation-runtime and com.amazonaws.region.bedrock-data-automation-runtime-fips provide private connectivity from VPCs.",
+        "reference": "https://docs.aws.amazon.com/vpc/latest/privatelink/aws-services-privatelink-support.html"
+      },
+      {
+        "namespace": "guardduty",
+        "relationship": "GuardDuty analyzes CloudTrail management events to detect suspicious activity in Amazon Bedrock APIs.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html"
+      },
+      {
+        "namespace": "cloudwatch",
+        "relationship": "CloudWatch can be used to track requests that Amazon Bedrock Data Automation sends to AWS KMS when customer managed keys are used.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/encryption-bda.html"
+      },
+      {
+        "namespace": "cloudwatch-logs",
+        "relationship": "The BDA KMS encryption context appears in CloudWatch Logs records for auditing customer managed key usage.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/encryption-bda.html"
+      },
+      {
+        "namespace": "quicksight",
+        "relationship": "AWS Quick (evolved from Amazon QuickSight) automation actions can invoke BDA async processing and retrieve invocation status and output location.",
+        "reference": "https://docs.aws.amazon.com/quick/latest/userguide/actions-integrations.html"
+      },
+      {
+        "namespace": "macie2",
+        "relationship": "Recommended in Bedrock data protection guidance for discovering and securing sensitive data stored in S3. This is relevant to BDA output buckets that hold extracted and unredacted results.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/data-protection.html"
+      },
+      {
+        "namespace": "billing",
+        "relationship": "Tags applied to BDA inferences (invocations) can be activated as cost allocation tags in AWS Billing and Cost Management for monthly cost allocation reports.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/bda-tagging.html"
+      }
+    ],
+    "serviceModelUrl": "https://github.com/aws/api-models-aws/blob/55c751ae4746cb336ca88feed4c6bbeb5553527e/models/bedrock-data-automation-runtime/service/2024-06-13/bedrock-data-automation-runtime-2024-06-13.json"
+  },
+  "operations": [
+    {
+      "id": "bbad005f-2f45-5c22-be3f-d8c4073a0bd1",
+      "name": "GetDataAutomationStatus",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "fd87252d-16e2-5b6d-97bd-fca3ca91ee17",
+      "name": "InvokeDataAutomation",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "6a2fa272-ddef-525f-9b08-78ad020eb365",
+      "name": "InvokeDataAutomationAsync",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "7b7edd69-60f9-5799-a0c0-b65d130a3768",
+      "name": "ListTagsForResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "3cd6aa6d-644e-5b7e-817d-0bc12a660107",
+      "name": "TagResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "0f28a2b1-4c5f-5106-acde-49c629833a85",
+      "name": "UntagResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "5fafea21-24df-5291-912a-ec39f8cc77e8",
+      "name": "DataAutomationInvocation",
+      "entityCategory": "JOB_OR_WORKFLOW",
+      "entitySubCategories": [
+        "EPHEMERAL"
+      ],
+      "overview": "A data automation invocation is an asynchronous processing job in Amazon Bedrock Data Automation. It reads a document, image, audio, or video file from Amazon S3 and uses generative AI to extract insights. It then writes structured results to an S3 location that you choose.\n\nEach invocation applies the output settings of a data automation project or a selection of blueprints. Standard output provides common results such as summaries, transcripts, and detected text, while blueprints define custom fields to extract. Processing runs through a cross-Region inference profile that defines which AWS Regions can handle the request.\n\nYou can track each invocation from submission to success or failure and receive status notifications through Amazon EventBridge. Invocations accept tags for organization, access control, and cost allocation, and can use a customer managed AWS KMS key for encryption. For smaller images and documents, a synchronous mode can return results directly in the response instead of writing them to S3.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:bedrock:${Region}:${Account}:data-automation-invocation/${JobId}"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "bbad005f-2f45-5c22-be3f-d8c4073a0bd1"
+        },
+        {
+          "type": "OPERATION",
+          "id": "fd87252d-16e2-5b6d-97bd-fca3ca91ee17"
+        },
+        {
+          "type": "OPERATION",
+          "id": "6a2fa272-ddef-525f-9b08-78ad020eb365"
+        },
+        {
+          "type": "OPERATION",
+          "id": "7b7edd69-60f9-5799-a0c0-b65d130a3768"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3cd6aa6d-644e-5b7e-817d-0bc12a660107"
+        },
+        {
+          "type": "OPERATION",
+          "id": "0f28a2b1-4c5f-5106-acde-49c629833a85"
+        }
+      ]
+    }
+  ],
+  "mitigations": [
+    {
+      "id": "9dd5b519-8286-581d-8d59-7a7e455c4179",
+      "alias": "Mitigation.BEDROCK-DATA-AUTOMATION-RUNTIME.1",
+      "statement": "Amazon Bedrock Data Automation service API calls on a governed VPC network should only be made against trusted resources",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Bedrock Data Automation API calls from your VPCs can target data automation projects and blueprints in another account. Restricting those calls to resources owned by your organization or by AWS services acting on your behalf enforces the resource perimeter on your network.",
+          "mitigationGoalId": "1953369d-27e3-42eb-aa78-cad921548bba"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "1953369d-27e3-42eb-aa78-cad921548bba"
+        },
+        {
+          "type": "THREAT",
+          "id": "b6c854d8-fc8e-557a-8a8c-7613cf351c9c"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "aabb3f43-1e2c-59e9-a0ab-ed3d4226de82"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "ac684f6e-950e-55de-ad68-0553f7eb0afb"
+        }
+      ],
+      "createTime": "2026-12-09T14:30:04Z",
+      "lastUpdateTime": "2026-12-09T14:30:04Z"
+    },
+    {
+      "id": "5b01ae7a-3cac-5369-87dd-7969087c3545",
+      "alias": "Mitigation.BEDROCK-DATA-AUTOMATION-RUNTIME.2",
+      "statement": "Amazon Bedrock Data Automation service API calls on a governed VPC network should only be made by trusted identities",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Bedrock Data Automation API calls from your VPCs can be made by identities outside your organization. Restricting those calls to principals in your organization and AWS services acting on your behalf enforces the identity perimeter on your network.",
+          "mitigationGoalId": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        },
+        {
+          "type": "THREAT",
+          "id": "998cad42-f8c5-5518-9739-23a7d43624ef"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "777c632a-0952-5cc6-ba4a-51cf4c8e136d"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "ac684f6e-950e-55de-ad68-0553f7eb0afb"
+        }
+      ],
+      "createTime": "2026-12-09T14:30:04Z",
+      "lastUpdateTime": "2026-12-09T14:30:04Z"
+    },
+    {
+      "id": "113a0188-2639-5b2e-9b74-c7f41d50b87b",
+      "alias": "Mitigation.BEDROCK-DATA-AUTOMATION-RUNTIME.DataAutomationInvocation.1",
+      "statement": "An Amazon Bedrock Data Automation data automation invocation's extracted insights should be encrypted with an AWS KMS customer managed key",
+      "configurationRequestParameters": [
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomation",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomationAsync",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "A data automation invocation's extracted insights can be encrypted with a customer managed key that you specify in the `$.encryptionConfiguration.kmsKeyId` request parameter. Unlike the default AWS owned key, a customer managed key gives you control over its lifecycle and lets you audit its use. By disabling the key or revoking access to it, you can make the stored extracted insights unavailable.",
+          "mitigationGoalId": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "5fafea21-24df-5291-912a-ec39f8cc77e8"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        },
+        {
+          "type": "THREAT",
+          "id": "9bd346a5-486c-5efb-b95d-9f20c388e306"
+        },
+        {
+          "type": "THREAT",
+          "id": "f7279730-9890-59a0-bfcc-094a9d6fd483"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "099fabc6-5ac1-5db3-a948-c51487c48d85"
+        }
+      ],
+      "createTime": "2026-12-09T14:30:05Z",
+      "lastUpdateTime": "2026-12-13T03:33:23Z"
+    },
+    {
+      "id": "7415ef71-dd89-544a-8a0e-70973d761286",
+      "alias": "Mitigation.BEDROCK-DATA-AUTOMATION-RUNTIME.DataAutomationInvocation.2",
+      "statement": "An Amazon Bedrock Data Automation data automation invocation should be tagged with information that describes the owner and purpose",
+      "configurationRequestParameters": [
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomationAsync",
+          "paths": [
+            {
+              "path": "$.tags[*].key"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "TagResource",
+          "paths": [
+            {
+              "path": "$.tags[*].key"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "ListTagsForResource",
+          "paths": [
+            {
+              "path": "$.resourceARN"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "You can tag a data automation invocation at creation through the `$.tags[*].key` tag keys of a list of key/value pairs on `InvokeDataAutomationAsync`, or later by calling `TagResource`. Owner and purpose tags help track ownership and the business function each data automation invocation supports.",
+          "mitigationGoalId": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "5fafea21-24df-5291-912a-ec39f8cc77e8"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        },
+        {
+          "type": "THREAT",
+          "id": "e93e3cc6-ef06-5cd1-8784-22a80805d5a0"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "bd1e2b36-2361-5c55-afb2-6c3389d6bf90"
+        }
+      ],
+      "createTime": "2026-12-09T14:30:05Z",
+      "lastUpdateTime": "2026-12-13T03:33:23Z"
+    }
+  ],
+  "threats": [
+    {
+      "id": "998cad42-f8c5-5518-9739-23a7d43624ef",
+      "alias": "Threat.BEDROCK-DATA-AUTOMATION-RUNTIME.1",
+      "source": "Untrusted IAM principal",
+      "prerequisites": "operating from a governed VPC network",
+      "threatAction": "can use the governed VPC network to make Amazon Bedrock Data Automation service API calls",
+      "requestParameters": [
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomation",
+          "paths": [
+            {
+              "path": "$.blueprints[*].blueprintArn"
+            },
+            {
+              "path": "$.dataAutomationConfiguration.dataAutomationProjectArn"
+            },
+            {
+              "path": "$.inputConfiguration.bytes"
+            },
+            {
+              "path": "$.inputConfiguration.s3Uri"
+            },
+            {
+              "path": "$.outputConfiguration.s3Uri"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomationAsync",
+          "paths": [
+            {
+              "path": "$.dataAutomationConfiguration.dataAutomationProjectArn"
+            },
+            {
+              "path": "$.inputConfiguration.s3Uri"
+            },
+            {
+              "path": "$.outputConfiguration.s3Uri"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Bedrock Data Automation is reachable from your VPC through an interface VPC endpoint (powered by AWS PrivateLink), for runtime API calls. An IAM principal from outside your organization can use that network path to make Amazon Bedrock Data Automation API calls with its own credentials. That access enables transfer of data from your VPC to Amazon S3 buckets in an AWS account outside your organization.",
+          "potentialThreatId": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "5b01ae7a-3cac-5369-87dd-7969087c3545"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1537",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1119",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-09T14:30:04Z",
+      "lastUpdateTime": "2026-12-09T14:30:04Z"
+    },
+    {
+      "id": "b6c854d8-fc8e-557a-8a8c-7613cf351c9c",
+      "alias": "Threat.BEDROCK-DATA-AUTOMATION-RUNTIME.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions on untrusted Amazon Bedrock Data Automation resources",
+      "threatAction": "can interact with those untrusted resources from a governed VPC network",
+      "requestParameters": [
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomation",
+          "paths": [
+            {
+              "path": "$.blueprints[*].blueprintArn"
+            },
+            {
+              "path": "$.dataAutomationConfiguration.dataAutomationProjectArn"
+            },
+            {
+              "path": "$.dataAutomationProfileArn"
+            },
+            {
+              "path": "$.inputConfiguration.bytes"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomationAsync",
+          "paths": [
+            {
+              "path": "$.blueprints[*].blueprintArn"
+            },
+            {
+              "path": "$.dataAutomationConfiguration.dataAutomationProjectArn"
+            },
+            {
+              "path": "$.dataAutomationProfileArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Bedrock Data Automation API calls from your VPCs can target data automation projects and blueprints in another account. Using credentials that hold permissions on such resources, an IAM principal on your network can send documents or images to them for extraction.",
+          "potentialThreatId": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "9dd5b519-8286-581d-8d59-7a7e455c4179"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1537",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1119",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-09T14:30:04Z",
+      "lastUpdateTime": "2026-12-09T14:30:04Z"
+    },
+    {
+      "id": "9bd346a5-486c-5efb-b95d-9f20c388e306",
+      "alias": "Threat.BEDROCK-DATA-AUTOMATION-RUNTIME.DataAutomationInvocation.1",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create an Amazon Bedrock Data Automation data automation invocation's extracted insights",
+      "threatAction": "can encrypt the extracted insights with key material outside the AWS account owner's control",
+      "requestParameters": [
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomation",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomationAsync",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to create a data automation invocation chooses the KMS key that encrypts its extracted insights by setting `$.encryptionConfiguration.kmsKeyId`. If that key material sits outside your control, its holder can later revoke or delete it and leave those extracted insights unreadable.",
+          "potentialThreatId": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "5fafea21-24df-5291-912a-ec39f8cc77e8"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "e7b9c2f4-8d6a-4e3f-9b5c-1a7d8e4f9c2b"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "113a0188-2639-5b2e-9b74-c7f41d50b87b"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1486",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-09T14:30:05Z",
+      "lastUpdateTime": "2026-12-13T03:33:23Z"
+    },
+    {
+      "id": "e93e3cc6-ef06-5cd1-8784-22a80805d5a0",
+      "alias": "Threat.BEDROCK-DATA-AUTOMATION-RUNTIME.DataAutomationInvocation.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create or modify an Amazon Bedrock Data Automation data automation invocation",
+      "threatAction": "can configure the data automation invocation without required tagging information",
+      "requestParameters": [
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomationAsync",
+          "paths": [
+            {
+              "path": "$.tags[*].key"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "UntagResource",
+          "paths": [
+            {
+              "path": "$.tagKeys[*]"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal with permissions to create or modify an Amazon Bedrock Data Automation data automation invocation can omit the required tags, or remove them later through `UntagResource`. A data automation invocation left without those tags still processes your data and may fall outside ownership attribution, cost allocation, and compliance inventory.",
+          "potentialThreatId": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "5fafea21-24df-5291-912a-ec39f8cc77e8"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "7415ef71-dd89-544a-8a0e-70973d761286"
+        }
+      ],
+      "createTime": "2026-12-09T14:30:05Z",
+      "lastUpdateTime": "2026-12-13T03:33:23Z"
+    },
+    {
+      "id": "f7279730-9890-59a0-bfcc-094a9d6fd483",
+      "alias": "Threat.BEDROCK-DATA-AUTOMATION-RUNTIME.DataAutomationInvocation.3",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create an Amazon Bedrock Data Automation data automation invocation's extracted insights",
+      "threatAction": "can encrypt the extracted insights with an AWS owned KMS key, limiting your ability to govern the key's policy and lifecycle and to audit key usage through CloudTrail",
+      "requestParameters": [
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomation",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-data-automation-runtime",
+          "operation": "InvokeDataAutomationAsync",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to create your data automation invocation's extracted insights chooses whether the AWS owned key protects them at rest. You cannot govern that key's policy or lifecycle, and the service's use of it produces no CloudTrail events in your account.",
+          "potentialThreatId": "29023478-af56-4003-b329-679ec57b7890"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "5fafea21-24df-5291-912a-ec39f8cc77e8"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "29023478-af56-4003-b329-679ec57b7890"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "113a0188-2639-5b2e-9b74-c7f41d50b87b"
+        }
+      ],
+      "createTime": "2026-12-09T14:30:05Z",
+      "lastUpdateTime": "2026-12-13T03:33:23Z"
+    }
+  ],
+  "implementations": [
+    {
+      "id": "aabb3f43-1e2c-59e9-a0ab-ed3d4226de82",
+      "alias": "Implementation.BEDROCK-DATA-AUTOMATION-RUNTIME.1",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:ResourceOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:ResourceAccount"
+                    },
+                    {
+                      "key": "aws:ResourceOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends using your VPC endpoint policy to govern Amazon Bedrock Data Automation API calls made through the endpoint with the `aws:ResourceOrgID` condition key. As a result, calls to Amazon Bedrock Data Automation resources outside your organization are restricted, while AWS services acting on your behalf (`aws:PrincipalIsAWSService`) remain exempt.",
+          "mitigationId": "9dd5b519-8286-581d-8d59-7a7e455c4179"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted resources, use the `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, or `aws:ResourceAccount` condition keys. These scope access to resources that belong to a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-resource",
+              "title": "Establishing a resource perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/bedrock_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: Amazon Bedrock data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "9dd5b519-8286-581d-8d59-7a7e455c4179"
+        }
+      ],
+      "createTime": "2026-12-09T14:30:04Z",
+      "lastUpdateTime": "2026-12-09T14:30:04Z"
+    },
+    {
+      "id": "ac684f6e-950e-55de-ad68-0553f7eb0afb",
+      "alias": "Implementation.BEDROCK-DATA-AUTOMATION-RUNTIME.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::NETWORK_ACTIVITY_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "bedrock-data-automation-runtime",
+              "operation": "InvokeDataAutomation"
+            },
+            {
+              "service": "bedrock-data-automation-runtime",
+              "operation": "InvokeDataAutomationAsync"
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording Amazon Bedrock Data Automation API calls made through your VPC endpoints, which are logged with an `eventSource` of `bedrock.amazonaws.com`. Each event shows the account and principal that made the call, in `userIdentity`, and which operation they called, helping you detect calls made by untrusted identities. A call that violates your VPC endpoint policy carries an `errorCode` of `VpceAccessDenied`, which you can filter on.",
+          "mitigationId": "5b01ae7a-3cac-5369-87dd-7969087c3545"
+        },
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording Amazon Bedrock Data Automation API calls made through your VPC endpoints, which are logged with an `eventSource` of `bedrock.amazonaws.com`. Each event shows the account and principal that made the call, in `userIdentity`, and which operation they called. A call that violates your VPC endpoint policy carries an `errorCode` of `VpceAccessDenied`, helping you detect attempts to reach untrusted resources.",
+          "mitigationId": "9dd5b519-8286-581d-8d59-7a7e455c4179"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "5b01ae7a-3cac-5369-87dd-7969087c3545"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "9dd5b519-8286-581d-8d59-7a7e455c4179"
+        }
+      ],
+      "createTime": "2026-12-09T14:30:04Z",
+      "lastUpdateTime": "2026-12-09T14:30:04Z"
+    },
+    {
+      "id": "777c632a-0952-5cc6-ba4a-51cf4c8e136d",
+      "alias": "Implementation.BEDROCK-DATA-AUTOMATION-RUNTIME.3",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:PrincipalAccount"
+                    },
+                    {
+                      "key": "aws:PrincipalOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends governing Amazon Bedrock Data Automation API calls with the `aws:PrincipalOrgID` condition key in your VPC endpoint policy, while exempting AWS services acting on your behalf (`aws:PrincipalIsAWSService`). As a result, identities outside your organization are restricted from making Amazon Bedrock Data Automation API calls through your network.",
+          "mitigationId": "5b01ae7a-3cac-5369-87dd-7969087c3545"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted identities, use the `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, or `aws:PrincipalAccount` condition keys. These scope access to IAM principals within a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/bedrock_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: Amazon Bedrock data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "5b01ae7a-3cac-5369-87dd-7969087c3545"
+        }
+      ],
+      "createTime": "2026-12-09T14:30:04Z",
+      "lastUpdateTime": "2026-12-09T14:30:04Z"
+    },
+    {
+      "id": "099fabc6-5ac1-5db3-a948-c51487c48d85",
+      "alias": "Implementation.BEDROCK-DATA-AUTOMATION-RUNTIME.DataAutomationInvocation.1",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::DATA_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "bedrock-data-automation-runtime",
+              "operation": "InvokeDataAutomation",
+              "requestParameters": [
+                {
+                  "path": "$.encryptionConfiguration.kmsKeyId"
+                }
+              ]
+            },
+            {
+              "service": "bedrock-data-automation-runtime",
+              "operation": "InvokeDataAutomationAsync",
+              "requestParameters": [
+                {
+                  "path": "$.encryptionConfiguration.kmsKeyId"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording `InvokeDataAutomationAsync` and `InvokeDataAutomation` calls together with `$.encryptionConfiguration.kmsKeyId`, the KMS key that encrypts the data automation invocation's extracted insights. Recording those calls helps you detect a data automation invocation started without a key in the request. Resolving the key that a request names shows whether it is a customer managed key in your account and whether its key material is imported or held in an external key store.",
+          "mitigationId": "113a0188-2639-5b2e-9b74-c7f41d50b87b"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Enforcing a customer managed key governs which key protects the data. It does not record which permitted principals read that data. The data events this guide monitors record the calls it names. CloudTrail does not log data events by default, and they are high volume. To scope log volume and cost, add advanced event selectors to the trail or event data store. Filter `resources.ARN` to the governed resources, using `Equals` for exact ARNs or `StartsWith` for a naming prefix. Filter `eventName` to the operations this guide monitors. A `readOnly` filter selects by CloudTrail's read or write classification, not by this guide's operation set, so do not rely on it alone. A trail or event data store accepts at most 500 values across all advanced event selector conditions.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/filtering-data-events.html",
+              "title": "Filtering data events by using advanced event selectors"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html",
+              "title": "Logging data events"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/WhatIsCloudTrail-Limits.html",
+              "title": "Quotas in AWS CloudTrail"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "5fafea21-24df-5291-912a-ec39f8cc77e8"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "113a0188-2639-5b2e-9b74-c7f41d50b87b"
+        }
+      ],
+      "createTime": "2026-12-13T03:33:23Z",
+      "lastUpdateTime": "2026-12-13T03:33:23Z"
+    },
+    {
+      "id": "bd1e2b36-2361-5c55-afb2-6c3389d6bf90",
+      "alias": "Implementation.BEDROCK-DATA-AUTOMATION-RUNTIME.DataAutomationInvocation.2",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "bedrock:InvokeDataAutomationAsync"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "bedrock:TagResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:bedrock:*:*:data-automation-invocation/*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "bedrock:UntagResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:bedrock:*:*:data-automation-invocation/*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `bedrock:InvokeDataAutomationAsync` and `bedrock:TagResource` with the `aws:RequestTag/owner`, `aws:RequestTag/purpose`, and `aws:TagKeys` condition keys in a service control policy (SCP). These conditions help prevent creating or tagging a data automation invocation without the owner and purpose tag keys, or removing them through `bedrock:UntagResource`. These conditions also apply when a knowledge base parses documents with Amazon Bedrock Data Automation, a use whose permissions include no tagging action.",
+          "mitigationId": "7415ef71-dd89-544a-8a0e-70973d761286"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Use `aws:RequestTag/owner` and `aws:RequestTag/purpose` so that a request omitting either one is denied. Use `aws:TagKeys` to require each key in its exact case because the tag-key portion of `aws:RequestTag/tag-key` is not case-sensitive. Also use `aws:TagKeys` on the untag action so that a request removing either key is denied."
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "5fafea21-24df-5291-912a-ec39f8cc77e8"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "7415ef71-dd89-544a-8a0e-70973d761286"
+        }
+      ],
+      "createTime": "2026-12-09T14:30:05Z",
+      "lastUpdateTime": "2026-12-13T03:33:23Z"
+    }
+  ]
+}

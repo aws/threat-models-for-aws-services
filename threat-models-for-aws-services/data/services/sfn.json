@@ -1,0 +1,5091 @@
+{
+  "metadata": {
+    "name": "sfn",
+    "id": "976a5f68-7d93-5b9b-8bb7-520a96e5e208",
+    "overview": "AWS Step Functions is a serverless orchestration service for coordinating distributed applications, microservices, and automated processes as visual workflows. You define each workflow as a series of event-driven steps using a JSON-based language, or build it visually with a drag-and-drop designer.\n\nStep Functions tracks the state of each step, passes data between steps, and handles retries and errors to help applications run in order. Workflows can call many AWS services directly and invoke external HTTPS APIs. They can also pause for human approval or external callbacks, and process large datasets in parallel.\n\nThe service supports both durable, auditable business processes and high-volume, short-lived event processing. Common uses include data and machine learning pipelines, IT and security automation, microservice orchestration, and governed workflows that AI agents can run as tools.",
+    "category": "APPLICATION_INTEGRATION",
+    "identifiers": {
+      "iam": [
+        "states"
+      ],
+      "fullName": "AWS Step Functions",
+      "shortName": "AWS Step Functions",
+      "cfn": [
+        "AWS::StepFunctions"
+      ],
+      "config": [
+        "AWS::StepFunctions"
+      ]
+    },
+    "useCases": [
+      "Orchestrating extract, transform, and load (ETL) and large-scale data processing pipelines that fan out across millions of Amazon S3 objects or CSV rows, coordinating AWS Glue, Amazon EMR, AWS Batch, Amazon Athena, and AWS Lambda steps with automatic retries and error handling.",
+      "Automating end-to-end machine learning workflows, including data preparation, model training and tuning, evaluation, and approval-gated deployment, using Amazon SageMaker AI and Amazon Bedrock as workflow steps.",
+      "Coordinating microservices and transactional business processes such as order checkout and payment processing, using durable exactly-once workflows for non-idempotent steps and fast, high-volume workflows behind Amazon API Gateway for synchronous request handling.",
+      "IT and security automation, such as auto-remediating open SSH ports or public S3 bucket access, responding to exposed IAM access keys, and patching software, with human-in-the-loop approval steps that pause the workflow until a reviewer responds.",
+      "Giving AI agents governed, auditable business processes, such as refunds, onboarding, or order fulfillment, as tools through Amazon Bedrock AgentCore Gateway, so the agent decides when to run a workflow but cannot skip or reorder its steps."
+    ],
+    "relationshipToOtherNamespaces": [
+      {
+        "namespace": "lambda",
+        "relationship": "Optimized and SDK integration target (Lambda Invoke, including the callback pattern). Lambda functions can start state machine executions and act as activity workers.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-lambda.html"
+      },
+      {
+        "namespace": "iam",
+        "relationship": "Every state machine needs an IAM execution role (service role trusted by states.amazonaws.com). Creating or updating one requires iam:PassRole. Access control uses identity-based policies only.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/security_iam_service-with-iam.html"
+      },
+      {
+        "namespace": "sts",
+        "relationship": "For cross-account calls, the execution role uses sts:AssumeRole to assume target roles named in the Task Credentials field. Target trust policies can require sts:ExternalId.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-access-cross-acct-resources.html"
+      },
+      {
+        "namespace": "kms",
+        "relationship": "Optional customer managed KMS keys encrypt state machine definitions, execution history, and activity inputs (encryption context aws:states:stateMachineArn or aws:states:activityArn). KMS-encrypted S3 buckets used by Distributed Map need key permissions too.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/encryption-at-rest.html"
+      },
+      {
+        "namespace": "cloudwatch-logs",
+        "relationship": "Destination for execution history logs, which are required to see Express workflow history. Step Functions updates the account's CloudWatch Logs resource policy, and log groups can be KMS-encrypted.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/cw-logs.html"
+      },
+      {
+        "namespace": "cloudwatch",
+        "relationship": "Receives Step Functions execution, state, and Map Run metrics for monitoring and alarms.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/procedure-cw-metrics.html"
+      },
+      {
+        "namespace": "xray",
+        "relationship": "Optional tracing of state machine executions. The execution role needs xray:PutTraceSegments and related permissions.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-xray-tracing.html"
+      },
+      {
+        "namespace": "cloudtrail",
+        "relationship": "Records Step Functions API calls as management events. InvokeHTTPEndpoint, StartSyncExecution, and GetActivityTask are data events and must be enabled separately.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/procedure-cloud-trail.html"
+      },
+      {
+        "namespace": "eventbridge",
+        "relationship": "Receives Standard workflow status change events and can trigger executions as a rule target. EventBridge connections supply credentials and connectivity for HTTP Tasks, and managed rules track .sync jobs. Also an optimized integration (PutEvents).",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/eventbridge-integration.html"
+      },
+      {
+        "namespace": "scheduler",
+        "relationship": "EventBridge Scheduler can start state machine executions on a schedule (StartExecution target) using its own execution role.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/using-eventbridge-scheduler.html"
+      },
+      {
+        "namespace": "secrets-manager",
+        "relationship": "Stores the credentials of EventBridge connections used by HTTP Tasks. The execution role needs secretsmanager:GetSecretValue and DescribeSecret.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/call-https-apis.html"
+      },
+      {
+        "namespace": "s3",
+        "relationship": "Distributed Map reads datasets from S3 and writes child execution results to S3 in the same account and Region. S3 also holds large payloads passed by ARN, and CloudFormation can load definitions from S3.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/input-output-resultwriter.html"
+      },
+      {
+        "namespace": "api-gateway",
+        "relationship": "Optimized integration for calling API Gateway APIs. API Gateway can also front Step Functions to start Standard executions or run Synchronous Express workflows.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-api-gateway.html"
+      },
+      {
+        "namespace": "athena",
+        "relationship": "Optimized integration for starting and tracking Athena queries (.sync supported).",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-athena.html"
+      },
+      {
+        "namespace": "batch",
+        "relationship": "Optimized integration for submitting and tracking AWS Batch jobs (.sync supported).",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-batch.html"
+      },
+      {
+        "namespace": "bedrock",
+        "relationship": "Optimized integration for invoking Amazon Bedrock models and jobs. Supports Request Response, .sync, and callback patterns.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrock.html"
+      },
+      {
+        "namespace": "bedrock-agentcore",
+        "relationship": "Optimized integration for invoking AgentCore harnesses (InvokeHarness). The AgentCore Gateway's built-in Step Functions connector exposes state machines to AI agents as MCP tools.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-bedrockagentcore.html"
+      },
+      {
+        "namespace": "bedrock-agentcore-control",
+        "relationship": "Control plane for creating AgentCore gateways and the Step Functions connector target pinned to a state machine, using a gateway service role scoped to states actions.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/tutorial-agentcore-gateway.html"
+      },
+      {
+        "namespace": "codebuild",
+        "relationship": "Optimized integration for starting and tracking CodeBuild builds (.sync supported).",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-codebuild.html"
+      },
+      {
+        "namespace": "dynamodb",
+        "relationship": "Optimized integration for DynamoDB item operations (GetItem, PutItem, UpdateItem, DeleteItem). Also a recommended store for guaranteed audit records from Express workflows.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-ddb.html"
+      },
+      {
+        "namespace": "ecs",
+        "relationship": "Optimized integration for running ECS and Fargate tasks. Supports .sync and callback patterns.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-ecs.html"
+      },
+      {
+        "namespace": "eks",
+        "relationship": "Optimized integration for managing EKS clusters and running jobs. Supports .sync and callback patterns.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-eks.html"
+      },
+      {
+        "namespace": "emr",
+        "relationship": "Optimized integration for creating and terminating EMR clusters and running steps (.sync supported).",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-emr.html"
+      },
+      {
+        "namespace": "emr-containers",
+        "relationship": "Optimized integration for Amazon EMR on EKS job runs (.sync supported).",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-emr-eks.html"
+      },
+      {
+        "namespace": "emr-serverless",
+        "relationship": "Optimized integration for EMR Serverless applications and job runs (.sync supported).",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-emr-serverless.html"
+      },
+      {
+        "namespace": "glue",
+        "relationship": "Optimized integration for running and tracking AWS Glue jobs (.sync supported) in ETL workflows.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-glue.html"
+      },
+      {
+        "namespace": "databrew",
+        "relationship": "Optimized integration for running AWS Glue DataBrew jobs (.sync supported).",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-databrew.html"
+      },
+      {
+        "namespace": "mediaconvert",
+        "relationship": "Optimized integration for running AWS Elemental MediaConvert transcoding jobs (.sync supported).",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-mediaconvert.html"
+      },
+      {
+        "namespace": "sagemaker",
+        "relationship": "Optimized integration for SageMaker AI training, tuning, transform, and model deployment jobs (.sync supported).",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-sagemaker.html"
+      },
+      {
+        "namespace": "sns",
+        "relationship": "Optimized integration for publishing to SNS topics. Supports the callback pattern, and messages can carry task tokens.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-sns.html"
+      },
+      {
+        "namespace": "sqs",
+        "relationship": "Optimized integration for sending SQS messages. Supports the callback pattern, and messages can carry task tokens to external workers.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/connect-sqs.html"
+      },
+      {
+        "namespace": "codepipeline",
+        "relationship": "CodePipeline can be set up to invoke Step Functions state machines as a pipeline action.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-statemachines.html"
+      },
+      {
+        "namespace": "iot",
+        "relationship": "The AWS IoT Rules Engine can be set up to invoke Step Functions state machines.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/concepts-statemachines.html"
+      },
+      {
+        "namespace": "ec2",
+        "relationship": "Amazon VPC interface endpoints (AWS PrivateLink) give private access to Step Functions (states and sync-states endpoint services), with VPC endpoint policies. Activity workers may run on EC2.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/vpc-endpoints.html"
+      },
+      {
+        "namespace": "comprehend",
+        "relationship": "Example AWS SDK integration target (DetectSentiment) used in the Step Functions getting-started tutorial.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/getting-started.html"
+      },
+      {
+        "namespace": "config-service",
+        "relationship": "AWS Config records the AWS::StepFunctions::StateMachine and AWS::StepFunctions::Activity CI types. The managed rule step-functions-state-machine-logging-enabled checks logging configuration.",
+        "reference": "https://docs.aws.amazon.com/config/latest/developerguide/step-functions-state-machine-logging-enabled.html"
+      },
+      {
+        "namespace": "securityhub",
+        "relationship": "Security Hub CSPM controls check Step Functions resources: StepFunctions.1 (state machine logging) and StepFunctions.2 (activity tagging).",
+        "reference": "https://docs.aws.amazon.com/securityhub/latest/userguide/stepfunctions-controls.html"
+      },
+      {
+        "namespace": "cloudformation",
+        "relationship": "Provisions AWS::StepFunctions resource types (StateMachine, Activity, StateMachineAlias, StateMachineVersion), including EncryptionConfiguration. Step Functions can also automate CloudFormation StackSets deployments.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/encryption-at-rest.html"
+      },
+      {
+        "namespace": "resource-groups",
+        "relationship": "Tagged state machines and activities can be managed with AWS Resource Groups.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/sfn-best-practices.html"
+      },
+      {
+        "namespace": "controltower",
+        "relationship": "Control Tower proactive control CT.STEPFUNCTIONS.PR.1 requires state machines to have logging turned on.",
+        "reference": "https://docs.aws.amazon.com/controltower/latest/controlreference/stepfunctions-rules.html"
+      },
+      {
+        "namespace": "notifications",
+        "relationship": "AWS User Notifications can deliver notifications based on Step Functions events.",
+        "reference": "https://docs.aws.amazon.com/step-functions/latest/dg/using-user-notifications-sfn.html"
+      }
+    ],
+    "serviceModelUrl": "https://github.com/aws/api-models-aws/blob/3d89dd029ebd13b775ab5d22e5075399f20b35e4/models/sfn/service/2016-11-23/sfn-2016-11-23.json"
+  },
+  "operations": [
+    {
+      "id": "e8153fa2-f567-533d-8d7c-25f5f352c082",
+      "name": "CreateActivity",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "33e9eb2b-50c0-51b8-bef2-982d71222cda",
+      "name": "CreateStateMachine",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "509e05ee-d960-5c44-8404-b2c5e7dc41db",
+      "name": "CreateStateMachineAlias",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "3c0efd50-d300-5380-8af1-8056b6264bf7",
+      "name": "DeleteActivity",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "e4ddfaf9-7924-513c-a334-c553794ac2cf",
+      "name": "DeleteStateMachine",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "41e5b61d-e0cf-59e6-b967-35eaa0c0558f",
+      "name": "DeleteStateMachineAlias",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "4898c3d8-8b64-5189-9445-679c8e5be1e0",
+      "name": "DeleteStateMachineVersion",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "d8453de2-d9f2-57bb-ab37-f8ba04f8aced",
+      "name": "DescribeActivity",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "72923d36-0cd7-5352-8702-282c02028b7d",
+      "name": "DescribeExecution",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "504c24b6-0d87-582d-a877-dbbea3fbd8e1",
+      "name": "DescribeMapRun",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "947e5bed-de3b-57ba-a3b4-a424149f05b2",
+      "name": "DescribeStateMachine",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "c8368a3f-2147-5efd-8413-187ce84d6920",
+      "name": "DescribeStateMachineAlias",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "68fa6456-2b22-58ae-a010-05aa3adf8026",
+      "name": "DescribeStateMachineForExecution",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "a0389991-a6a4-55d9-be54-85a32a3dc885",
+      "name": "GetActivityTask",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "9ee44a0f-bb14-5c53-baf4-195c76b0daa6",
+      "name": "GetExecutionHistory",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "eed2067a-7594-5c1f-a6d2-7b0e24505251",
+      "name": "ListActivities",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "8fd24b93-be69-5109-96bd-c92f62474b04",
+      "name": "ListExecutions",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "efd4aefe-9e72-5da7-a87b-29c41e7f959a",
+      "name": "ListMapRuns",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "74e959b9-6636-5640-b5ee-5a0491c90f29",
+      "name": "ListStateMachineAliases",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "c6bcef94-ab13-5413-a8e1-c0b3426d2073",
+      "name": "ListStateMachineVersions",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "a9702f06-25a4-5053-98ce-d5d64fe63248",
+      "name": "ListStateMachines",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "01315ef9-8a01-5750-9edd-00faf20458d3",
+      "name": "ListTagsForResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "8facd48e-5fef-57d8-864f-6e0e223e0de0",
+      "name": "PublishStateMachineVersion",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "2ab5cbfa-8dd8-5609-ae12-7ab3818cbca8",
+      "name": "RedriveExecution",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "156baedc-cf28-59ec-b627-22919bab73a4",
+      "name": "SendTaskFailure",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "af8dc5c3-07ec-53b7-9b43-5e4bf72a633a",
+      "name": "SendTaskHeartbeat",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "7c45b80f-9afe-50f8-a3b6-3bc51999f219",
+      "name": "SendTaskSuccess",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "c90e4beb-3c8a-570f-80b3-e89b126ff754",
+      "name": "StartExecution",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "a2a6f34e-39ea-5cef-a54f-e6771da70624",
+      "name": "StartSyncExecution",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "7081c875-ba3e-56d9-b7e6-876ba1fab687",
+      "name": "StopExecution",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "8ade4a6e-42e2-5785-98e1-45d16797ccd2",
+      "name": "TagResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "c0880fcc-061e-5a18-8613-af37be1653b8",
+      "name": "TestState",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "8632fef2-d3a6-5798-8b4b-3adf1044fa9c",
+      "name": "UntagResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "7d4a6c8f-1ee9-5806-bdb7-1f56b076a072",
+      "name": "UpdateMapRun",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "30111c76-4e56-579a-b470-3fda91964801",
+      "name": "UpdateStateMachine",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "23ea8be6-1d68-5db5-beee-478990653650",
+      "name": "UpdateStateMachineAlias",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "a7191858-8819-56ac-ad5a-1be49e62d6a8",
+      "name": "ValidateStateMachineDefinition",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "d2458d17-ef23-58a5-b6cc-de789171339f",
+      "name": "Activity",
+      "entityCategory": "INTEGRATION",
+      "entitySubCategories": [
+        "CONNECTOR"
+      ],
+      "overview": "A Step Functions activity lets a workflow hand a task to worker code that you write and host yourself. Workers can run on Amazon EC2, in containers, in Lambda functions, on mobile devices, or anywhere with network access to the service.\n\nWhen a Standard workflow reaches a task state that references the activity, it pauses until a worker requests the work. The worker receives the task input along with a unique token that identifies the assignment. It then reports success or failure, and can send periodic heartbeats to show that long-running work is still progressing. With suitable timeouts and heartbeats, an activity can keep a workflow waiting for up to a year.\n\nActivity task inputs are encrypted at rest by default, and you can add an AWS KMS customer managed key when creating the activity. An activity's configuration can't be changed after creation, so changing its encryption requires creating a new activity.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:states:${Region}:${Account}:activity:${ActivityName}"
+        ],
+        "cfnResourceTypes": [
+          "AWS::StepFunctions::Activity"
+        ],
+        "configCiTypes": [
+          "AWS::StepFunctions::Activity"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "e8153fa2-f567-533d-8d7c-25f5f352c082"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3c0efd50-d300-5380-8af1-8056b6264bf7"
+        },
+        {
+          "type": "OPERATION",
+          "id": "d8453de2-d9f2-57bb-ab37-f8ba04f8aced"
+        },
+        {
+          "type": "OPERATION",
+          "id": "a0389991-a6a4-55d9-be54-85a32a3dc885"
+        },
+        {
+          "type": "OPERATION",
+          "id": "eed2067a-7594-5c1f-a6d2-7b0e24505251"
+        },
+        {
+          "type": "OPERATION",
+          "id": "01315ef9-8a01-5750-9edd-00faf20458d3"
+        },
+        {
+          "type": "OPERATION",
+          "id": "156baedc-cf28-59ec-b627-22919bab73a4"
+        },
+        {
+          "type": "OPERATION",
+          "id": "af8dc5c3-07ec-53b7-9b43-5e4bf72a633a"
+        },
+        {
+          "type": "OPERATION",
+          "id": "7c45b80f-9afe-50f8-a3b6-3bc51999f219"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8ade4a6e-42e2-5785-98e1-45d16797ccd2"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8632fef2-d3a6-5798-8b4b-3adf1044fa9c"
+        }
+      ]
+    },
+    {
+      "id": "8002edd1-0de3-5ade-9b38-d048bc31c2db",
+      "name": "Execution",
+      "entityCategory": "JOB_OR_WORKFLOW",
+      "entitySubCategories": [
+        "SERVERLESS",
+        "CHILD_RESOURCE",
+        "EPHEMERAL"
+      ],
+      "overview": "An execution is a single run of a Step Functions workflow. It receives JSON input, moves through the workflow's defined steps, and returns JSON output or an error. Many executions of the same workflow can run at the same time.\n\nExecutions can start on demand, on a schedule, in response to events, or from within another workflow. Each execution reports its status as it runs and when it succeeds, fails, times out, or is stopped. Long-running workflows keep a detailed step-by-step history for troubleshooting and auditing, while high-volume short workflows rely on log delivery instead.\n\nUnsuccessful runs of long-running workflows can be resumed from the failed step using the original input. This helps teams recover from transient errors without repeating steps that already succeeded.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:states:${Region}:${Account}:execution:${StateMachineName}:${ExecutionId}",
+          "arn:${Partition}:states:${Region}:${Account}:express:${StateMachineName}:${ExecutionId}:${ExpressId}",
+          "arn:${Partition}:states:${Region}:${Account}:execution:${StateMachineName}/${MapRunLabel}:${ExecutionId}",
+          "arn:${Partition}:states:${Region}:${Account}:express:${StateMachineName}/${MapRunLabel}:${ExecutionId}:${ExpressId}"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "72923d36-0cd7-5352-8702-282c02028b7d"
+        },
+        {
+          "type": "OPERATION",
+          "id": "68fa6456-2b22-58ae-a010-05aa3adf8026"
+        },
+        {
+          "type": "OPERATION",
+          "id": "9ee44a0f-bb14-5c53-baf4-195c76b0daa6"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8fd24b93-be69-5109-96bd-c92f62474b04"
+        },
+        {
+          "type": "OPERATION",
+          "id": "2ab5cbfa-8dd8-5609-ae12-7ab3818cbca8"
+        },
+        {
+          "type": "OPERATION",
+          "id": "c90e4beb-3c8a-570f-80b3-e89b126ff754"
+        },
+        {
+          "type": "OPERATION",
+          "id": "7081c875-ba3e-56d9-b7e6-876ba1fab687"
+        }
+      ]
+    },
+    {
+      "id": "e39445ec-2666-5534-8eb4-559313c5e6b1",
+      "name": "MapRun",
+      "entityCategory": "JOB_OR_WORKFLOW",
+      "entitySubCategories": [
+        "CHILD_RESOURCE",
+        "EPHEMERAL",
+        "SERVERLESS"
+      ],
+      "overview": "A Map Run represents a single run of a Distributed Map state within a Step Functions workflow execution. It groups the child workflow executions that process each item or batch from a dataset, together with the runtime settings that govern them.\n\nStep Functions creates a Map Run automatically when a Distributed Map state starts. You can track its progress, including counts of pending, running, succeeded, failed, timed-out, and aborted items and child executions. While it runs, you can adjust its maximum concurrency and tolerated failure thresholds to protect downstream services or decide when processing stops.\n\nMap Runs help you process large datasets, such as files or object listings in Amazon S3, with high parallelism. You can restart unsuccessful child executions by redriving the parent workflow, and you can export consolidated results to Amazon S3.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:states:${Region}:${Account}:mapRun:${StateMachineName}/${MapRunLabel}:${MapRunId}"
+        ],
+        "cfnResourceTypes": [
+          "AWS::StepFunctions::MapRun"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "504c24b6-0d87-582d-a877-dbbea3fbd8e1"
+        },
+        {
+          "type": "OPERATION",
+          "id": "efd4aefe-9e72-5da7-a87b-29c41e7f959a"
+        },
+        {
+          "type": "OPERATION",
+          "id": "7d4a6c8f-1ee9-5806-bdb7-1f56b076a072"
+        }
+      ]
+    },
+    {
+      "id": "c788c8a1-6c57-5676-bfaa-8a85c71d20d4",
+      "name": "State",
+      "entityCategory": "JOB_OR_WORKFLOW",
+      "entitySubCategories": [
+        "EPHEMERAL",
+        "SERVERLESS"
+      ],
+      "overview": "A state is a single step in an AWS Step Functions workflow. Each state receives JSON input, can filter or transform it, and passes output to the next step. Some states do work by calling AWS services or HTTPS endpoints, while others control branching, waiting, and completion.\n\nYou can run one state on its own to check its behavior before you deploy or change a workflow. The test runs the state with your input and an execution role, then reports the output, status, and next step. This helps you find data-flow, permission, and integration issues early.\n\nOptional detail levels show intermediate data-processing results and, for HTTPS calls, the raw request and response. You can also supply mocked results or errors to test retry, catch, and data-flow logic without calling real services.",
+      "identifiers": {},
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "c0880fcc-061e-5a18-8613-af37be1653b8"
+        }
+      ]
+    },
+    {
+      "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f",
+      "name": "StateMachine",
+      "entityCategory": "JOB_OR_WORKFLOW",
+      "entitySubCategories": [
+        "SERVERLESS"
+      ],
+      "overview": "A state machine defines a workflow as a series of steps written in a JSON-based language. Each step can call an AWS service, invoke an HTTPS API, make a decision, pause, or run branches in parallel.\n\nState machines help coordinate distributed applications, automate business processes, and build data and machine learning pipelines without managing servers. Built-in retry and error handling help workflows recover from failures.\n\nYou can choose a workflow type for long-running, auditable processes or for short, high-volume event processing. Each state machine runs under an IAM role and supports logging, tracing, and encryption with your own keys.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:states:${Region}:${Account}:stateMachine:${StateMachineName}",
+          "arn:${Partition}:states:${Region}:${Account}:stateMachine:${StateMachineName}:${StateMachineVersionId}"
+        ],
+        "cfnResourceTypes": [
+          "AWS::StepFunctions::StateMachine",
+          "AWS::StepFunctions::StateMachineVersion"
+        ],
+        "configCiTypes": [
+          "AWS::StepFunctions::StateMachine"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "33e9eb2b-50c0-51b8-bef2-982d71222cda"
+        },
+        {
+          "type": "OPERATION",
+          "id": "e4ddfaf9-7924-513c-a334-c553794ac2cf"
+        },
+        {
+          "type": "OPERATION",
+          "id": "4898c3d8-8b64-5189-9445-679c8e5be1e0"
+        },
+        {
+          "type": "OPERATION",
+          "id": "947e5bed-de3b-57ba-a3b4-a424149f05b2"
+        },
+        {
+          "type": "OPERATION",
+          "id": "c6bcef94-ab13-5413-a8e1-c0b3426d2073"
+        },
+        {
+          "type": "OPERATION",
+          "id": "a9702f06-25a4-5053-98ce-d5d64fe63248"
+        },
+        {
+          "type": "OPERATION",
+          "id": "01315ef9-8a01-5750-9edd-00faf20458d3"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8facd48e-5fef-57d8-864f-6e0e223e0de0"
+        },
+        {
+          "type": "OPERATION",
+          "id": "a2a6f34e-39ea-5cef-a54f-e6771da70624"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8ade4a6e-42e2-5785-98e1-45d16797ccd2"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8632fef2-d3a6-5798-8b4b-3adf1044fa9c"
+        },
+        {
+          "type": "OPERATION",
+          "id": "30111c76-4e56-579a-b470-3fda91964801"
+        },
+        {
+          "type": "OPERATION",
+          "id": "a7191858-8819-56ac-ad5a-1be49e62d6a8"
+        }
+      ]
+    },
+    {
+      "id": "f9a472c7-b916-5b77-baa8-d5c04630e7f6",
+      "name": "StateMachineAlias",
+      "entityCategory": "CONFIGURATION",
+      "entitySubCategories": [
+        "CHILD_RESOURCE",
+        "TRAFFIC_DISTRIBUTION"
+      ],
+      "overview": "A state machine alias is a named pointer to one or two published versions of the same Step Functions state machine. Applications start workflow runs through the alias, so teams can change which version runs without changing client code.\n\nWhen an alias references two versions, it splits incoming runs between them using percentage weights. This supports canary, linear, and blue/green rollouts that help limit the impact of a faulty release. Teams can roll back by pointing the alias at a previously tested version.\n\nEach run started through an alias is recorded against that alias and the version it used. This helps teams monitor rollout health, trigger alarms, and audit which workflow version processed each request. Permissions for an alias are granted on its parent state machine and can be narrowed to specific alias names.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:states:${Region}:${Account}:stateMachine:${StateMachineName}:${StateMachineAliasName}"
+        ],
+        "cfnResourceTypes": [
+          "AWS::StepFunctions::StateMachineAlias"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "509e05ee-d960-5c44-8404-b2c5e7dc41db"
+        },
+        {
+          "type": "OPERATION",
+          "id": "41e5b61d-e0cf-59e6-b967-35eaa0c0558f"
+        },
+        {
+          "type": "OPERATION",
+          "id": "c8368a3f-2147-5efd-8413-187ce84d6920"
+        },
+        {
+          "type": "OPERATION",
+          "id": "74e959b9-6636-5640-b5ee-5a0491c90f29"
+        },
+        {
+          "type": "OPERATION",
+          "id": "23ea8be6-1d68-5db5-beee-478990653650"
+        }
+      ]
+    }
+  ],
+  "mitigations": [
+    {
+      "id": "5178e263-0a1f-52bd-adf5-c55369aa1b78",
+      "alias": "Mitigation.SFN.1",
+      "statement": "AWS Step Functions service API calls on a governed VPC network should only be made against trusted resources",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "AWS Step Functions API calls from your VPCs can target state machines, executions, and activities in another account. Restricting those calls to resources owned by your organization or by AWS services acting on your behalf enforces the resource perimeter on your network.",
+          "mitigationGoalId": "1953369d-27e3-42eb-aa78-cad921548bba"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "1953369d-27e3-42eb-aa78-cad921548bba"
+        },
+        {
+          "type": "THREAT",
+          "id": "2a653c23-9ae2-5616-b052-3d5ee3961a10"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "4fbc0f50-cc86-51ef-afb7-37fac779d934"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "fa5a9565-7d40-5e40-ac72-3fd8bd487fad"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-04T03:43:16Z"
+    },
+    {
+      "id": "ac5dee17-ed32-5296-b8c7-cc18bee8b975",
+      "alias": "Mitigation.SFN.2",
+      "statement": "AWS Step Functions service API calls on a governed VPC network should only be made by trusted identities",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "AWS Step Functions API calls from your VPCs can be made by identities outside your organization. Restricting those calls to principals in your organization and AWS services acting on your behalf enforces the identity perimeter on your network.",
+          "mitigationGoalId": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        },
+        {
+          "type": "THREAT",
+          "id": "492b3a70-26d8-5d04-b8e2-2b2ed568bf75"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "c1728356-1ae4-580f-a7a1-16d8ae55bfb5"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "c58fe446-4af5-5d09-a319-ea7494269cbf"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-04T03:43:16Z"
+    },
+    {
+      "id": "e1ed79e1-8c37-5a6c-b57b-abf72e327de4",
+      "alias": "Mitigation.SFN.Activity.1",
+      "statement": "An AWS Step Functions activity should be encrypted with an AWS KMS customer managed key",
+      "configurationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateActivity",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "DescribeActivity",
+          "paths": [
+            {
+              "path": "$.activityArn"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "The task inputs of an AWS Step Functions activity are encrypted with an AWS owned key by default. When you create the activity, the `$.encryptionConfiguration.kmsKeyId` request parameter identifies a symmetric customer managed AWS KMS key that adds a second layer of encryption. Using a customer managed key gives you control over the key's lifecycle and permissions.",
+          "mitigationGoalId": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        },
+        {
+          "type": "THREAT",
+          "id": "336ff633-8ef1-565d-98bd-bbbed698c7a2"
+        },
+        {
+          "type": "THREAT",
+          "id": "c3e0cc17-678e-5e1c-98d6-f66098045a5b"
+        },
+        {
+          "type": "THREAT",
+          "id": "d846dd51-066b-564e-958e-8bbd66c9b8d9"
+        },
+        {
+          "type": "THREAT",
+          "id": "fb679c8e-a6a5-554e-88d5-92d95a88254a"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "62bcbf60-7585-579b-a5e8-b6a3bec165b8"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "a04a1358-c31c-58b3-b83e-b9bcf3201e74"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "bc2499a9-ef01-5634-9379-ff9e1f875caf"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-14T17:51:00Z"
+    },
+    {
+      "id": "78e56be0-5fa3-52a0-8882-0f334bf22cdc",
+      "alias": "Mitigation.SFN.Activity.2",
+      "statement": "An AWS Step Functions activity should be tagged with information that describes the owner and purpose",
+      "configurationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateActivity",
+          "paths": [
+            {
+              "path": "$.tags[*].key"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "TagResource",
+          "paths": [
+            {
+              "path": "$.tags[*].key"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "ListTagsForResource",
+          "paths": [
+            {
+              "path": "$.resourceArn"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "You tag your AWS Step Functions activity through `$.tags[*].key`, the tag keys of a list of key-value pairs, on `CreateActivity`, or later through `TagResource`. Owner and purpose tags help track ownership and the business function each activity supports.",
+          "mitigationGoalId": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        },
+        {
+          "type": "THREAT",
+          "id": "8af82790-4754-5551-9b9b-3e1bcad40f71"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "49520718-6cd8-500d-bc12-31575af00c5a"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "72c4cb2b-2456-58a7-b4ac-0aa180054a17"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "a724ab34-8833-561b-818a-00304af662cb"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-11T23:42:34Z"
+    },
+    {
+      "id": "41b8b1fb-6ac7-5359-ab7d-50d3a2d18d6a",
+      "alias": "Mitigation.SFN.State.1",
+      "statement": "An AWS Step Functions state's execution role should be assumed only by AWS Step Functions acting on behalf of trusted resources",
+      "configurationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "TestState",
+          "paths": [
+            {
+              "path": "$.roleArn"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "The `$.roleArn` request parameter on `TestState` passes the execution role used for that test, and the role's trust policy specifies which principals can assume it. Allowing only AWS Step Functions, acting on behalf of trusted resources, to assume the role helps prevent an unintended principal from assuming it.",
+          "mitigationGoalId": "0e0e75b9-d67f-4098-b80b-08e8d05399fb"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c788c8a1-6c57-5676-bfaa-8a85c71d20d4"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "0e0e75b9-d67f-4098-b80b-08e8d05399fb"
+        },
+        {
+          "type": "THREAT",
+          "id": "09cb137c-ca19-53fc-bdea-011506b05ac7"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "872e68e1-22e5-5f2f-ad0b-6ea816ab3477"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "acb66794-342c-5758-8701-1106bbe46f11"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:42Z",
+      "lastUpdateTime": "2026-12-11T23:42:43Z"
+    },
+    {
+      "id": "a7d2d7f8-994a-52e9-add6-095b442344bb",
+      "alias": "Mitigation.SFN.State.2",
+      "statement": "An AWS Step Functions state should only be configured with a trusted HTTPS endpoint or Amazon API Gateway API",
+      "configurationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "TestState",
+          "paths": [
+            {
+              "path": "$.definition"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "An AWS Step Functions state sets its HTTP Task and API Gateway task endpoints through `$.definition`, which can name HTTPS endpoints or Amazon API Gateway APIs in another account or outside AWS. Restricting the HTTP Task and API Gateway task endpoints helps keep the state data Step Functions sends flowing only to trusted targets.",
+          "mitigationGoalId": "67a40b1c-cdd2-4f9c-9fad-122cb81a1325"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c788c8a1-6c57-5676-bfaa-8a85c71d20d4"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "67a40b1c-cdd2-4f9c-9fad-122cb81a1325"
+        },
+        {
+          "type": "THREAT",
+          "id": "5bf9070b-247b-5d7d-aa80-114d41157a42"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "40f2df83-d5ad-55bb-937d-55d5d9ab8d80"
+        }
+      ],
+      "createTime": "2026-12-11T23:42:43Z",
+      "lastUpdateTime": "2026-12-16T21:39:36Z"
+    },
+    {
+      "id": "ddd04705-7efc-5010-a4eb-ed62b40bcd34",
+      "alias": "Mitigation.SFN.StateMachine.1",
+      "statement": "An AWS Step Functions state machine should be configured to send execution history logs to CloudWatch Logs",
+      "configurationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateStateMachine",
+          "paths": [
+            {
+              "path": "$.loggingConfiguration.destinations[*].cloudWatchLogsLogGroup.logGroupArn"
+            },
+            {
+              "path": "$.loggingConfiguration.level"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UpdateStateMachine",
+          "paths": [
+            {
+              "path": "$.loggingConfiguration.destinations[*].cloudWatchLogsLogGroup.logGroupArn"
+            },
+            {
+              "path": "$.loggingConfiguration.level"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "DescribeStateMachine",
+          "paths": [
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your state machine delivers execution history logs only when its logging configuration, off by default, sets a level: all events, errors only, or fatal errors only. Sending those logs to CloudWatch Logs provides security-relevant visibility for audit trails, access monitoring, or error detection.",
+          "mitigationGoalId": "00dc2734-0e9a-4633-8feb-4556ed569065"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "00dc2734-0e9a-4633-8feb-4556ed569065"
+        },
+        {
+          "type": "THREAT",
+          "id": "05d84f8f-8c9a-5813-8060-d9719707a945"
+        },
+        {
+          "type": "THREAT",
+          "id": "7cbfb7ac-1838-5aa8-8c44-4fce1a1bb47a"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "38512f00-25e7-53b3-917c-4df2b4252aa7"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "51c806fb-5cd3-5ee3-afa6-c0c2b6d21335"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "52b590a8-f41a-5392-ac19-c9d119039022"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "64e2ab50-b3e1-5f2e-80ba-4e48b897b706"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "ba93a42d-1d0b-504a-bb00-6a748e9f68e9"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-14T21:59:45Z"
+    },
+    {
+      "id": "387e7836-92e7-565e-9663-e1d9e1c355c3",
+      "alias": "Mitigation.SFN.StateMachine.2",
+      "statement": "An AWS Step Functions state machine's execution role should be assumed only by AWS Step Functions acting on behalf of trusted resources",
+      "configurationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateStateMachine",
+          "paths": [
+            {
+              "path": "$.roleArn"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UpdateStateMachine",
+          "paths": [
+            {
+              "path": "$.roleArn"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "DescribeStateMachine",
+          "paths": [
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your state machine binds its IAM execution role through the `$.roleArn` request parameter on `CreateStateMachine` or `UpdateStateMachine`, and the role's trust policy specifies which principals can assume it. Allowing only AWS Step Functions, acting on behalf of trusted resources, to assume the role helps prevent an unintended principal from assuming it.",
+          "mitigationGoalId": "0e0e75b9-d67f-4098-b80b-08e8d05399fb"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "0e0e75b9-d67f-4098-b80b-08e8d05399fb"
+        },
+        {
+          "type": "THREAT",
+          "id": "d3d080c1-a552-5ee9-84db-28056da14cd5"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "253a82a4-7154-59a6-bb7e-f64a1b39e4ef"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "738f95eb-9b49-5f32-ae61-b42fab38bba0"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "f62e5b7d-653b-50c0-8f77-64569bde5769"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "fad8e7f8-d30f-5721-ac0f-7d9c9f1fa5c5"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-11T23:42:36Z"
+    },
+    {
+      "id": "21c68cba-f941-5411-ba74-676053b61704",
+      "alias": "Mitigation.SFN.StateMachine.3",
+      "statement": "An AWS Step Functions state machine should be encrypted with an AWS KMS customer managed key",
+      "configurationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateStateMachine",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UpdateStateMachine",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "DescribeStateMachine",
+          "paths": [
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your state machine's definition and execution history are encrypted with an AWS owned key by default. AWS Step Functions supports a second layer of server-side encryption of that data with an AWS KMS customer managed key. Using a customer managed key gives you control over the key's lifecycle and permissions.",
+          "mitigationGoalId": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        },
+        {
+          "type": "THREAT",
+          "id": "18670189-5584-5941-99d7-5c9f17581290"
+        },
+        {
+          "type": "THREAT",
+          "id": "61d2f509-a62b-5f5e-bf2a-2bb1aab41ed1"
+        },
+        {
+          "type": "THREAT",
+          "id": "73d98653-fb8c-584a-8c26-4e42199cc6b1"
+        },
+        {
+          "type": "THREAT",
+          "id": "85f7c815-12f9-57fc-a3fc-c8be537e9aa2"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "baaa52c5-2291-5725-8b0d-16b1d4639612"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "c65af8b0-1797-51ef-9b30-5892cdfd18f3"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-14T17:51:02Z"
+    },
+    {
+      "id": "cb4832fb-d9cf-5a0e-b1ec-19bc99228e7a",
+      "alias": "Mitigation.SFN.StateMachine.4",
+      "statement": "An AWS Step Functions state machine should only be configured with a trusted HTTPS endpoint or Amazon API Gateway API",
+      "configurationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateStateMachine",
+          "paths": [
+            {
+              "path": "$.definition"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UpdateStateMachine",
+          "paths": [
+            {
+              "path": "$.definition"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "DescribeStateMachine",
+          "paths": [
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "An AWS Step Functions state machine sets its HTTP Task and API Gateway task endpoints through `$.definition`, which can name HTTPS endpoints or Amazon API Gateway APIs in another account or outside AWS. Restricting the HTTP Task and API Gateway task endpoints helps keep the state data Step Functions sends flowing only to trusted targets.",
+          "mitigationGoalId": "67a40b1c-cdd2-4f9c-9fad-122cb81a1325"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "67a40b1c-cdd2-4f9c-9fad-122cb81a1325"
+        },
+        {
+          "type": "THREAT",
+          "id": "f9d15543-12a1-573f-9afe-7b3313294884"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "4197b7d9-dd6d-5ee5-b871-e641287aaf7d"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "df79429a-01da-560e-b56c-1e60e8672b2d"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "fff7d5b2-6ed2-5cdb-9c47-c066ae88b325"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-11T23:42:36Z"
+    },
+    {
+      "id": "2521bdeb-48cb-5097-9a8d-9ad1d7e85e41",
+      "alias": "Mitigation.SFN.StateMachine.5",
+      "statement": "An AWS Step Functions state machine should be tagged with information that describes the owner and purpose",
+      "configurationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateStateMachine",
+          "paths": [
+            {
+              "path": "$.tags[*].key"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "TagResource",
+          "paths": [
+            {
+              "path": "$.tags[*].key"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "sfn",
+          "operation": "ListTagsForResource",
+          "paths": [
+            {
+              "path": "$.resourceArn"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "You tag an AWS Step Functions state machine through `$.tags[*].key`, the tag keys of a list of key-value pairs, when you call `CreateStateMachine` or `TagResource`. Owner and purpose tags help track ownership and the business function each state machine supports.",
+          "mitigationGoalId": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        },
+        {
+          "type": "THREAT",
+          "id": "2ff97fbe-4b39-5d9e-8d60-25fcee9e115b"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "2fafb535-1385-5efa-83d4-3b69354977d4"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "390c3b8d-2aa3-5385-9000-39a7c34b3c5a"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "48eda716-6246-5984-8982-b0d785ca1e4b"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "bc5a29b7-6f37-5e2a-afe9-f1f9a16e4b34"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-11T23:42:36Z"
+    }
+  ],
+  "threats": [
+    {
+      "id": "492b3a70-26d8-5d04-b8e2-2b2ed568bf75",
+      "alias": "Threat.SFN.1",
+      "source": "Untrusted IAM principal",
+      "prerequisites": "operating from a governed VPC network",
+      "threatAction": "can use the governed VPC network to make AWS Step Functions service API calls",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "GetActivityTask",
+          "paths": [
+            {
+              "path": "$.activityArn"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "GetExecutionHistory",
+          "paths": [
+            {
+              "path": "$.executionArn"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "SendTaskSuccess",
+          "paths": [
+            {
+              "path": "$.output"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "StartExecution",
+          "paths": [
+            {
+              "path": "$.input"
+            },
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "StartSyncExecution",
+          "paths": [
+            {
+              "path": "$.input"
+            },
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "AWS Step Functions is reachable from your VPC through an interface VPC endpoint (powered by AWS PrivateLink). An IAM principal from outside your organization can use that network path to make AWS Step Functions API calls with its own credentials. That access enables transfer of data from your VPC to AWS Step Functions state machines in an AWS account outside your organization.",
+          "potentialThreatId": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "ac5dee17-ed32-5296-b8c7-cc18bee8b975"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1537",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-11-07T03:53:32Z"
+    },
+    {
+      "id": "2a653c23-9ae2-5616-b052-3d5ee3961a10",
+      "alias": "Threat.SFN.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions on untrusted AWS Step Functions resources",
+      "threatAction": "can interact with those untrusted resources from a governed VPC network",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "GetActivityTask",
+          "paths": [
+            {
+              "path": "$.activityArn"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "StartExecution",
+          "paths": [
+            {
+              "path": "$.input"
+            },
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "StartSyncExecution",
+          "paths": [
+            {
+              "path": "$.input"
+            },
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "AWS Step Functions API calls from your VPCs can target state machines and activities in another account. Using that account's credentials, an IAM principal on your network can send your data to those state machines or pull tasks from those activities.",
+          "potentialThreatId": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "5178e263-0a1f-52bd-adf5-c55369aa1b78"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1537",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-11T23:42:32Z"
+    },
+    {
+      "id": "336ff633-8ef1-565d-98bd-bbbed698c7a2",
+      "alias": "Threat.SFN.Activity.1",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create an AWS Step Functions activity",
+      "threatAction": "can encrypt the activity's task inputs with key material outside the AWS account owner's control",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateActivity",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to create your AWS Step Functions activity chooses the KMS key that encrypts the activity's task inputs by setting `$.encryptionConfiguration.kmsKeyId`. If that key material sits outside your control, its holder can later revoke or delete it and leave those task inputs unreadable.",
+          "potentialThreatId": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "e7b9c2f4-8d6a-4e3f-9b5c-1a7d8e4f9c2b"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "c6f8e2b4-7d9a-4f3c-8e5b-2a7d9c1e4f6a"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1ed79e1-8c37-5a6c-b57b-abf72e327de4"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1486",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-14T17:51:00Z"
+    },
+    {
+      "id": "8af82790-4754-5551-9b9b-3e1bcad40f71",
+      "alias": "Threat.SFN.Activity.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create or modify an AWS Step Functions activity",
+      "threatAction": "can configure the activity without required tagging information",
+      "requestParameters": [
+        {
+          "service": "resource-groups-tagging-api",
+          "operation": "UntagResources",
+          "paths": [
+            {
+              "path": "$.TagKeys[*]"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "CreateActivity",
+          "paths": [
+            {
+              "path": "$.tags[*].key"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UntagResource",
+          "paths": [
+            {
+              "path": "$.tagKeys[*]"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal with permissions to create or modify an AWS Step Functions activity can omit the required tags, or remove them later through `UntagResource`. An activity left without those tags still hands tasks to your workers and may fall outside ownership attribution, cost allocation, and compliance inventory.",
+          "potentialThreatId": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "78e56be0-5fa3-52a0-8882-0f334bf22cdc"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1562",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-11T23:42:34Z"
+    },
+    {
+      "id": "fb679c8e-a6a5-554e-88d5-92d95a88254a",
+      "alias": "Threat.SFN.Activity.3",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create an AWS Step Functions activity",
+      "threatAction": "can encrypt its task inputs with an AWS owned KMS key, limiting your ability to govern the key's policy and lifecycle and to audit key usage through CloudTrail",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateActivity",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            },
+            {
+              "path": "$.encryptionConfiguration.type"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to create your AWS Step Functions activity chooses whether the AWS owned key protects its task inputs at rest. You cannot govern that key's policy or lifecycle, and the service's use of it produces no CloudTrail events in your account.",
+          "potentialThreatId": "29023478-af56-4003-b329-679ec57b7890"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "29023478-af56-4003-b329-679ec57b7890"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1ed79e1-8c37-5a6c-b57b-abf72e327de4"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-14T17:51:00Z"
+    },
+    {
+      "id": "d846dd51-066b-564e-958e-8bbd66c9b8d9",
+      "alias": "Threat.SFN.Activity.4",
+      "source": "IAM principal",
+      "prerequisites": "with unintended IAM permissions to read task inputs from an AWS Step Functions activity that does not use a KMS customer managed key for encryption at rest",
+      "threatAction": "can read task inputs in the activity",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateActivity",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            },
+            {
+              "path": "$.encryptionConfiguration.type"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "GetActivityTask",
+          "paths": [
+            {
+              "path": "$.activityArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Without a customer managed key, your activity's task inputs are encrypted under AWS owned keys that you cannot audit, disable, or control with a key policy. An IAM principal holding the permission to call `GetActivityTask` on your activity can read those task inputs in plaintext.",
+          "potentialThreatId": "7d2c69ce-12c0-4002-bbf5-c87e441091fa"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "7d2c69ce-12c0-4002-bbf5-c87e441091fa"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1ed79e1-8c37-5a6c-b57b-abf72e327de4"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1119",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-14T17:51:00Z"
+    },
+    {
+      "id": "c3e0cc17-678e-5e1c-98d6-f66098045a5b",
+      "alias": "Threat.SFN.Activity.5",
+      "source": "IAM principal",
+      "prerequisites": "with unintended IAM permissions to read task inputs from an AWS Step Functions activity that has been encrypted with an AWS owned KMS key",
+      "threatAction": "can read task inputs in the activity",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "GetActivityTask",
+          "paths": [
+            {
+              "path": "$.activityArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "By default, your AWS Step Functions activity's task inputs are encrypted at rest with an AWS owned key. That key type gives you no key policy to govern, no audit record of key use, and no control over the key lifecycle, so an IAM principal granted broader permissions than intended can retrieve them in plaintext.",
+          "potentialThreatId": "b83032c6-f137-4e8d-90c0-37db78e86320"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "b83032c6-f137-4e8d-90c0-37db78e86320"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1ed79e1-8c37-5a6c-b57b-abf72e327de4"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-14T17:51:00Z"
+    },
+    {
+      "id": "5bf9070b-247b-5d7d-aa80-114d41157a42",
+      "alias": "Threat.SFN.State.1",
+      "source": "My IAM principal",
+      "prerequisites": "with IAM permissions to configure my AWS Step Functions state",
+      "threatAction": "can configure my state to use an untrusted HTTPS endpoint or Amazon API Gateway API to send task requests carrying data from the state input and, for an HTTP Task, the credentials of an Amazon EventBridge connection, and to receive the responses as the state output",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "TestState",
+          "paths": [
+            {
+              "path": "$.definition"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal that calls `TestState` can set the `ApiEndpoint` of an HTTP Task or Amazon API Gateway task in `$.definition` to an HTTPS endpoint outside your organization or outside AWS. Step Functions sends that endpoint a request carrying data from your state input and, for an HTTP Task, the credentials of an Amazon EventBridge connection, then returns the response as the state output.",
+          "potentialThreatId": "12dfce62-d6f3-48c9-b692-864d002b49a7"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "`TestState` allows you to specify an HTTPS endpoint as the `ApiEndpoint` value in the `definition` request parameter. Because the subsequent requests against the HTTPS endpoint are not governed by IAM, they are not restricted with `aws:ResourceOrgID` implemented in a service control policy."
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c788c8a1-6c57-5676-bfaa-8a85c71d20d4"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "12dfce62-d6f3-48c9-b692-864d002b49a7"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "c7e2f8a1-9b3d-4f5c-a6e8-1d7b9c4f2e3a"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "a7d2d7f8-994a-52e9-add6-095b442344bb"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1555.006",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1528",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T23:42:43Z",
+      "lastUpdateTime": "2026-12-16T21:39:36Z"
+    },
+    {
+      "id": "09cb137c-ca19-53fc-bdea-011506b05ac7",
+      "alias": "Threat.SFN.State.2",
+      "source": "Untrusted IAM principal",
+      "prerequisites": "that has been granted access to my AWS Step Functions state's IAM execution role through its trust policy",
+      "threatAction": "can assume my execution role and act with its permissions",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "TestState",
+          "paths": [
+            {
+              "path": "$.roleArn"
+            }
+          ]
+        },
+        {
+          "service": "sts",
+          "operation": "AssumeRole",
+          "paths": [
+            {
+              "path": "$.RoleArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "The caller of `TestState` designates an IAM execution role for the tested state through `$.roleArn`, and you author its trust policy. That trust policy can allow identities outside your organization to assume the role and act with its permissions, such as calling the AWS services the tested state uses.",
+          "potentialThreatId": "9dc4f10a-c396-462f-ae45-23e804ea2bd2"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c788c8a1-6c57-5676-bfaa-8a85c71d20d4"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "9dc4f10a-c396-462f-ae45-23e804ea2bd2"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "9a471928-c496-40c4-a2ff-747fa68de3fe"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "41b8b1fb-6ac7-5359-ab7d-50d3a2d18d6a"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1078.004",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1530",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1213.006",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:42Z",
+      "lastUpdateTime": "2026-12-11T23:42:43Z"
+    },
+    {
+      "id": "f9d15543-12a1-573f-9afe-7b3313294884",
+      "alias": "Threat.SFN.StateMachine.1",
+      "source": "My IAM principal",
+      "prerequisites": "with IAM permissions to configure my AWS Step Functions state machine",
+      "threatAction": "can configure my state machine to use an untrusted HTTPS endpoint or Amazon API Gateway API to send task requests carrying workflow state data and, for an HTTP Task, the credentials of an Amazon EventBridge connection, and to receive the responses as task output",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateStateMachine",
+          "paths": [
+            {
+              "path": "$.definition"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UpdateStateMachine",
+          "paths": [
+            {
+              "path": "$.definition"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal that creates or modifies your AWS Step Functions state machine can set the `ApiEndpoint` of an HTTP Task or Amazon API Gateway task in `$.definition` to an HTTPS endpoint outside your organization or outside AWS. During executions, Step Functions sends that endpoint requests carrying workflow state data and, for an HTTP Task, the credentials of an Amazon EventBridge connection, then returns the responses to the workflow.",
+          "potentialThreatId": "12dfce62-d6f3-48c9-b692-864d002b49a7"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "`CreateStateMachine` allows you to specify an HTTPS endpoint as the `ApiEndpoint` value in the `definition` request parameter. Because the subsequent requests against the HTTPS endpoint are not governed by IAM, they are not restricted with `aws:ResourceOrgID` implemented in a service control policy."
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "`UpdateStateMachine` allows you to specify an HTTPS endpoint as the `ApiEndpoint` value in the `definition` request parameter. Because the subsequent requests against the HTTPS endpoint are not governed by IAM, they are not restricted with `aws:ResourceOrgID` implemented in a service control policy."
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "12dfce62-d6f3-48c9-b692-864d002b49a7"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "c7e2f8a1-9b3d-4f5c-a6e8-1d7b9c4f2e3a"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "cb4832fb-d9cf-5a0e-b1ec-19bc99228e7a"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1528",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1119",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1555.006",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-11T23:42:36Z"
+    },
+    {
+      "id": "73d98653-fb8c-584a-8c26-4e42199cc6b1",
+      "alias": "Threat.SFN.StateMachine.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create or modify an AWS Step Functions state machine",
+      "threatAction": "can encrypt the state machine definition and execution history with key material outside the AWS account owner's control",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateStateMachine",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UpdateStateMachine",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to create or update your state machine chooses the KMS key that encrypts its definition and execution history by setting `$.encryptionConfiguration.kmsKeyId`. If that key material sits outside your control, its holder can later revoke or delete it and leave that data unreadable.",
+          "potentialThreatId": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "e7b9c2f4-8d6a-4e3f-9b5c-1a7d8e4f9c2b"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "c6f8e2b4-7d9a-4f3c-8e5b-2a7d9c1e4f6a"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "21c68cba-f941-5411-ba74-676053b61704"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1486",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-14T17:51:02Z"
+    },
+    {
+      "id": "2ff97fbe-4b39-5d9e-8d60-25fcee9e115b",
+      "alias": "Threat.SFN.StateMachine.3",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create or modify an AWS Step Functions state machine",
+      "threatAction": "can configure the state machine without required tagging information",
+      "requestParameters": [
+        {
+          "service": "resource-groups-tagging-api",
+          "operation": "UntagResources",
+          "paths": [
+            {
+              "path": "$.TagKeys[*]"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "CreateStateMachine",
+          "paths": [
+            {
+              "path": "$.tags[*].key"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UntagResource",
+          "paths": [
+            {
+              "path": "$.tagKeys[*]"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal with permissions to create or modify an AWS Step Functions state machine can omit the required tags, or remove them through `UntagResource`. A state machine left without those tags still runs executions and may fall outside ownership attribution, cost allocation, and compliance inventory.",
+          "potentialThreatId": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "2521bdeb-48cb-5097-9a8d-9ad1d7e85e41"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1562",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-11T23:42:36Z"
+    },
+    {
+      "id": "61d2f509-a62b-5f5e-bf2a-2bb1aab41ed1",
+      "alias": "Threat.SFN.StateMachine.4",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create or modify an AWS Step Functions state machine",
+      "threatAction": "can encrypt its definition and execution history with an AWS owned KMS key, limiting your ability to govern the key's policy and lifecycle and to audit key usage through CloudTrail",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateStateMachine",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            },
+            {
+              "path": "$.encryptionConfiguration.type"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UpdateStateMachine",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            },
+            {
+              "path": "$.encryptionConfiguration.type"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to create or modify your AWS Step Functions state machine chooses whether the AWS owned key protects its definition and execution history at rest. You cannot govern that key's policy or lifecycle, and the service's use of it produces no CloudTrail events in your account.",
+          "potentialThreatId": "29023478-af56-4003-b329-679ec57b7890"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "29023478-af56-4003-b329-679ec57b7890"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "21c68cba-f941-5411-ba74-676053b61704"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1562",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-14T17:51:02Z"
+    },
+    {
+      "id": "85f7c815-12f9-57fc-a3fc-c8be537e9aa2",
+      "alias": "Threat.SFN.StateMachine.5",
+      "source": "IAM principal",
+      "prerequisites": "with unintended IAM permissions to read the definition from an AWS Step Functions state machine that does not use a KMS customer managed key for encryption at rest",
+      "threatAction": "can read the definition in the state machine",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateStateMachine",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            },
+            {
+              "path": "$.encryptionConfiguration.type"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "DescribeStateMachine",
+          "paths": [
+            {
+              "path": "$.includedData"
+            },
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UpdateStateMachine",
+          "paths": [
+            {
+              "path": "$.encryptionConfiguration.kmsKeyId"
+            },
+            {
+              "path": "$.encryptionConfiguration.type"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Without a customer managed key, your state machine's definition is encrypted under AWS owned keys that you cannot audit, disable, or govern with a key policy. An IAM principal holding the permission to call `DescribeStateMachine` can read the definition in plaintext.",
+          "potentialThreatId": "7d2c69ce-12c0-4002-bbf5-c87e441091fa"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "7d2c69ce-12c0-4002-bbf5-c87e441091fa"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "21c68cba-f941-5411-ba74-676053b61704"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-14T19:10:47Z"
+    },
+    {
+      "id": "d3d080c1-a552-5ee9-84db-28056da14cd5",
+      "alias": "Threat.SFN.StateMachine.6",
+      "source": "Untrusted IAM principal",
+      "prerequisites": "that has been granted access to my AWS Step Functions state machine's IAM execution role through its trust policy",
+      "threatAction": "can assume my execution role and act with its permissions",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "CreateStateMachine",
+          "paths": [
+            {
+              "path": "$.roleArn"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UpdateStateMachine",
+          "paths": [
+            {
+              "path": "$.roleArn"
+            }
+          ]
+        },
+        {
+          "service": "sts",
+          "operation": "AssumeRole",
+          "paths": [
+            {
+              "path": "$.RoleArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your AWS Step Functions state machine designates an IAM execution role through `$.roleArn`, and you author its trust policy. That trust policy can allow identities outside your organization to assume the role and act with its permissions, such as calling the services your state machine orchestrates.",
+          "potentialThreatId": "9dc4f10a-c396-462f-ae45-23e804ea2bd2"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "9dc4f10a-c396-462f-ae45-23e804ea2bd2"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "9a471928-c496-40c4-a2ff-747fa68de3fe"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "387e7836-92e7-565e-9663-e1d9e1c355c3"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1078.004",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1530",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1213.006",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-11T23:42:36Z"
+    },
+    {
+      "id": "7cbfb7ac-1838-5aa8-8c44-4fce1a1bb47a",
+      "alias": "Threat.SFN.StateMachine.7",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to use an AWS Step Functions state machine",
+      "threatAction": "can start executions of the state machine without a record of execution events being persisted by execution history logging to CloudWatch Logs",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "StartExecution",
+          "paths": [
+            {
+              "path": "$.input"
+            },
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "StartSyncExecution",
+          "paths": [
+            {
+              "path": "$.input"
+            },
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "When execution history logging is not configured on your state machine, no execution history events are written by execution history logging to CloudWatch Logs. An IAM principal with permissions to use the state machine can start its executions, leaving no record of those executions persisted by execution history logging.",
+          "potentialThreatId": "b47c4676-64e7-4dfe-b944-508035ef6210"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "b47c4676-64e7-4dfe-b944-508035ef6210"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "ddd04705-7efc-5010-a4eb-ed62b40bcd34"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-11T23:42:36Z"
+    },
+    {
+      "id": "18670189-5584-5941-99d7-5c9f17581290",
+      "alias": "Threat.SFN.StateMachine.8",
+      "source": "IAM principal",
+      "prerequisites": "with unintended IAM permissions to read the definition from an AWS Step Functions state machine that has been encrypted with an AWS owned KMS key",
+      "threatAction": "can read the definition in the state machine",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "DescribeStateMachine",
+          "paths": [
+            {
+              "path": "$.includedData"
+            },
+            {
+              "path": "$.stateMachineArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "By default, your AWS Step Functions state machine's definition is encrypted at rest with an AWS owned key. That key type gives you no key policy to govern, no audit record of key use, and no control over the key lifecycle, so an IAM principal granted broader permissions than intended can retrieve it in plaintext.",
+          "potentialThreatId": "b83032c6-f137-4e8d-90c0-37db78e86320"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "b83032c6-f137-4e8d-90c0-37db78e86320"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "21c68cba-f941-5411-ba74-676053b61704"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1213",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-14T17:51:02Z"
+    },
+    {
+      "id": "05d84f8f-8c9a-5813-8060-d9719707a945",
+      "alias": "Threat.SFN.StateMachine.9",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to modify an AWS Step Functions state machine",
+      "threatAction": "can disable execution history logging to CloudWatch Logs for the state machine",
+      "requestParameters": [
+        {
+          "service": "sfn",
+          "operation": "PublishStateMachineVersion",
+          "paths": [
+            {
+              "path": "$."
+            }
+          ]
+        },
+        {
+          "service": "sfn",
+          "operation": "UpdateStateMachine",
+          "paths": [
+            {
+              "path": "$.loggingConfiguration.level"
+            },
+            {
+              "path": "$.publish"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal with permissions to modify your AWS Step Functions state machine can set `$.loggingConfiguration.level` to `OFF` through `UpdateStateMachine`. That change stops the opt-in execution history events from reaching CloudWatch Logs while later executions continue to run.",
+          "potentialThreatId": "d24ef03d-0580-4369-acad-0013230d6396"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "d24ef03d-0580-4369-acad-0013230d6396"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "ddd04705-7efc-5010-a4eb-ed62b40bcd34"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1562.008",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-11T23:42:36Z"
+    }
+  ],
+  "implementations": [
+    {
+      "id": "4fbc0f50-cc86-51ef-afb7-37fac779d934",
+      "alias": "Implementation.SFN.1",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:ResourceOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:ResourceAccount"
+                    },
+                    {
+                      "key": "aws:ResourceOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends using your VPC endpoint policy to govern AWS Step Functions API calls made through the endpoint with the `aws:ResourceOrgID` condition key. As a result, calls to AWS Step Functions resources outside your organization are restricted, while AWS services acting on your behalf (`aws:PrincipalIsAWSService`) remain exempt.",
+          "mitigationId": "5178e263-0a1f-52bd-adf5-c55369aa1b78"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted resources, use the `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, or `aws:ResourceAccount` condition keys. These scope access to resources that belong to a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-resource",
+              "title": "Establishing a resource perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/default_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: default data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "5178e263-0a1f-52bd-adf5-c55369aa1b78"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-11-07T03:53:32Z"
+    },
+    {
+      "id": "fa5a9565-7d40-5e40-ac72-3fd8bd487fad",
+      "alias": "Implementation.SFN.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::NETWORK_ACTIVITY_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "sfn",
+              "operation": "GetActivityTask"
+            },
+            {
+              "service": "sfn",
+              "operation": "StartExecution"
+            },
+            {
+              "service": "sfn",
+              "operation": "StartSyncExecution"
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording AWS Step Functions API calls made through your VPC endpoints, which are logged with an `eventSource` of `states.amazonaws.com`. Each event shows the account and principal that made the call, in `userIdentity`, and which operation they called. A call that violates your VPC endpoint policy carries an `errorCode` of `VpceAccessDenied`, helping you detect attempts to reach untrusted resources.",
+          "mitigationId": "5178e263-0a1f-52bd-adf5-c55369aa1b78"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "5178e263-0a1f-52bd-adf5-c55369aa1b78"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-11-07T03:53:32Z"
+    },
+    {
+      "id": "c58fe446-4af5-5d09-a319-ea7494269cbf",
+      "alias": "Implementation.SFN.3",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:PrincipalAccount"
+                    },
+                    {
+                      "key": "aws:PrincipalOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends governing AWS Step Functions API calls with the `aws:PrincipalOrgID` condition key in your VPC endpoint policy, while exempting AWS services acting on your behalf (`aws:PrincipalIsAWSService`). As a result, identities outside your organization are restricted from making AWS Step Functions API calls through your network.",
+          "mitigationId": "ac5dee17-ed32-5296-b8c7-cc18bee8b975"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted identities, use the `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, or `aws:PrincipalAccount` condition keys. These scope access to IAM principals within a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/default_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: default data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "ac5dee17-ed32-5296-b8c7-cc18bee8b975"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-11-07T03:53:32Z"
+    },
+    {
+      "id": "c1728356-1ae4-580f-a7a1-16d8ae55bfb5",
+      "alias": "Implementation.SFN.4",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::NETWORK_ACTIVITY_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "sfn",
+              "operation": "GetActivityTask"
+            },
+            {
+              "service": "sfn",
+              "operation": "GetExecutionHistory"
+            },
+            {
+              "service": "sfn",
+              "operation": "SendTaskSuccess"
+            },
+            {
+              "service": "sfn",
+              "operation": "StartExecution"
+            },
+            {
+              "service": "sfn",
+              "operation": "StartSyncExecution"
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording AWS Step Functions API calls made through your VPC endpoints, which are logged with an `eventSource` of `states.amazonaws.com`. Each event shows the account and principal that made the call, in `userIdentity`, and which operation they called, helping you detect calls made by untrusted identities. A call that violates your VPC endpoint policy carries an `errorCode` of `VpceAccessDenied`, which you can filter on.",
+          "mitigationId": "ac5dee17-ed32-5296-b8c7-cc18bee8b975"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "ac5dee17-ed32-5296-b8c7-cc18bee8b975"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-11-07T03:53:32Z"
+    },
+    {
+      "id": "62bcbf60-7585-579b-a5e8-b6a3bec165b8",
+      "alias": "Implementation.SFN.Activity.1",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::StepFunctions::Activity",
+              "properties": [
+                {
+                  "path": "$.EncryptionConfiguration.Type"
+                },
+                {
+                  "path": "$.EncryptionConfiguration.KmsKeyId"
+                }
+              ]
+            }
+          ],
+          "governedApiOperations": [
+            {
+              "service": "kms",
+              "operation": "DescribeKey",
+              "requestParameters": [
+                {
+                  "path": "$.KeyId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.KeyMetadata.KeyManager",
+                  "expectedValue": "CUSTOMER"
+                },
+                {
+                  "path": "$.KeyMetadata.AWSAccountId"
+                },
+                {
+                  "path": "$.KeyMetadata.Origin"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating `$.EncryptionConfiguration.KmsKeyId`, the KMS key that encrypts your activity's task inputs, and `$.EncryptionConfiguration.Type`, the encryption option, set to `CUSTOMER_MANAGED_KMS_KEY`, before provisioning. Requiring a customer managed key in your account, with key material that is neither imported nor held in an external key store, helps prevent an AWS Step Functions activity from being provisioned without a key whose policy, lifecycle, and key material you control.",
+          "mitigationId": "e1ed79e1-8c37-5a6c-b57b-abf72e327de4"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1ed79e1-8c37-5a6c-b57b-abf72e327de4"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-11T23:42:34Z"
+    },
+    {
+      "id": "a04a1358-c31c-58b3-b83e-b9bcf3201e74",
+      "alias": "Implementation.SFN.Activity.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::DATA_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "sfn",
+              "operation": "GetActivityTask",
+              "requestParameters": [
+                {
+                  "path": "$.activityArn"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording `GetActivityTask` calls against your AWS Step Functions activity, along with the identity that made each call. Recording those calls helps you detect and investigate authorized-but-unexpected access to the data protected by your customer managed key.",
+          "mitigationId": "e1ed79e1-8c37-5a6c-b57b-abf72e327de4"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Enforcing a customer managed key governs which key protects the data. It does not record which permitted principals read that data. The data events this guide monitors record the calls it names. CloudTrail does not log data events by default, and they are high volume. To scope log volume and cost, add advanced event selectors to the trail or event data store. Filter `resources.ARN` to the governed resources, using `Equals` for exact ARNs or `StartsWith` for a naming prefix. Filter `eventName` to the operations this guide monitors. A `readOnly` filter selects by CloudTrail's read or write classification, not by this guide's operation set, so do not rely on it alone. A trail or event data store accepts at most 500 values across all advanced event selector conditions.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/filtering-data-events.html",
+              "title": "Filtering data events by using advanced event selectors"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html",
+              "title": "Logging data events"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/WhatIsCloudTrail-Limits.html",
+              "title": "Quotas in AWS CloudTrail"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1ed79e1-8c37-5a6c-b57b-abf72e327de4"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-14T17:51:00Z"
+    },
+    {
+      "id": "bc2499a9-ef01-5634-9379-ff9e1f875caf",
+      "alias": "Implementation.SFN.Activity.3",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "sfn",
+              "operation": "ListActivities",
+              "responseParameters": [
+                {
+                  "path": "$.activities[*].activityArn"
+                }
+              ]
+            },
+            {
+              "service": "sfn",
+              "operation": "DescribeActivity",
+              "requestParameters": [
+                {
+                  "path": "$.activityArn"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.encryptionConfiguration.type"
+                },
+                {
+                  "path": "$.encryptionConfiguration.kmsKeyId"
+                }
+              ]
+            },
+            {
+              "service": "kms",
+              "operation": "DescribeKey",
+              "requestParameters": [
+                {
+                  "path": "$.KeyId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.KeyMetadata.KeyManager",
+                  "expectedValue": "CUSTOMER"
+                },
+                {
+                  "path": "$.KeyMetadata.AWSAccountId"
+                },
+                {
+                  "path": "$.KeyMetadata.Origin"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.encryptionConfiguration.type`, the encryption type, and `$.encryptionConfiguration.kmsKeyId`, the key that encrypts the activity's task inputs, and resolving `$.KeyMetadata.KeyManager`, `$.KeyMetadata.AWSAccountId`, and `$.KeyMetadata.Origin` for that key. Flagging activities whose key is not a customer managed key in your account, or whose key material is imported or held in an external key store, helps you detect where you do not control the key policy, lifecycle, or key material.",
+          "mitigationId": "e1ed79e1-8c37-5a6c-b57b-abf72e327de4"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1ed79e1-8c37-5a6c-b57b-abf72e327de4"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-12-11T23:42:34Z"
+    },
+    {
+      "id": "49520718-6cd8-500d-bc12-31575af00c5a",
+      "alias": "Implementation.SFN.Activity.4",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::StepFunctions::Activity",
+              "properties": [
+                {
+                  "path": "$.Tags[*].Key"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating, before provisioning, that `$.Tags[*].Key` declares owner and purpose tags. Requiring those tags helps prevent an AWS Step Functions activity that omits them from being provisioned and helps keep ownership and business function attributable.",
+          "mitigationId": "78e56be0-5fa3-52a0-8882-0f334bf22cdc"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "78e56be0-5fa3-52a0-8882-0f334bf22cdc"
+        }
+      ],
+      "createTime": "2026-12-11T23:42:34Z",
+      "lastUpdateTime": "2026-12-11T23:42:34Z"
+    },
+    {
+      "id": "72c4cb2b-2456-58a7-b4ac-0aa180054a17",
+      "alias": "Implementation.SFN.Activity.5",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "CHANGE_TRIGGERED",
+          "governedConfigurationItemProperties": [
+            {
+              "configurationItem": "AWS::StepFunctions::Activity",
+              "properties": [
+                {
+                  "path": "$.configuration.Tags[*].Key"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.configuration.Tags[*].Key` on each Step Functions activity and flagging any that omit your required owner and purpose tag keys. Surfacing those resources helps you attribute each Step Functions activity to an accountable owner and the business function it supports.",
+          "mitigationId": "78e56be0-5fa3-52a0-8882-0f334bf22cdc"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "78e56be0-5fa3-52a0-8882-0f334bf22cdc"
+        }
+      ],
+      "createTime": "2026-12-11T23:42:34Z",
+      "lastUpdateTime": "2026-12-11T23:42:34Z"
+    },
+    {
+      "id": "a724ab34-8833-561b-818a-00304af662cb",
+      "alias": "Implementation.SFN.Activity.6",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "states:CreateActivity"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "states:TagResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:states:*:*:activity:*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "states:UntagResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:states:*:*:activity:*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `states:CreateActivity` and `states:TagResource` with the `aws:RequestTag/owner`, `aws:RequestTag/purpose`, and `aws:TagKeys` condition keys in a service control policy (SCP). These conditions help prevent creating or tagging an AWS Step Functions activity without the owner and purpose tag keys, or removing them through `states:UntagResource`.",
+          "mitigationId": "78e56be0-5fa3-52a0-8882-0f334bf22cdc"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Use `aws:RequestTag/owner` and `aws:RequestTag/purpose` so that a request omitting either one is denied. Use `aws:TagKeys` to require each key in its exact case because the tag-key portion of `aws:RequestTag/tag-key` is not case-sensitive. Also use `aws:TagKeys` on the untag action so that a request removing either key is denied."
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "d2458d17-ef23-58a5-b6cc-de789171339f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "78e56be0-5fa3-52a0-8882-0f334bf22cdc"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:32Z",
+      "lastUpdateTime": "2026-11-07T03:53:32Z"
+    },
+    {
+      "id": "872e68e1-22e5-5f2f-ad0b-6ea816ab3477",
+      "alias": "Implementation.SFN.State.1",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::IAM::Role::TRUST_POLICY",
+      "implementationGuide": {
+        "roleTrustPolicy": {
+          "governedIamPermissions": [
+            {
+              "principal": {
+                "service": "states.amazonaws.com"
+              },
+              "actions": [
+                {
+                  "action": "sts:AssumeRole"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:SourceAccount",
+                  "alternatives": [
+                    {
+                      "key": "aws:SourceOrgID"
+                    },
+                    {
+                      "key": "aws:SourceOrgPaths"
+                    }
+                  ]
+                },
+                {
+                  "key": "aws:SourceArn"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends a trust policy that restricts assumption of your AWS Step Functions state's IAM execution role, `$.roleArn`, to the `states.amazonaws.com` service principal with the `aws:SourceArn` and `aws:SourceAccount` condition keys. These conditions help prevent AWS Step Functions from assuming the role on behalf of state machines outside the sources you specify.",
+          "mitigationId": "41b8b1fb-6ac7-5359-ab7d-50d3a2d18d6a"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Confirm that IAM role trust policies grant access only to the AWS service principals you intend. Review the `Principal` element of each policy and verify it names only the service principals your workload requires. As a defense-in-depth measure, use the `aws:SourceOrgID`, `aws:SourceOrgPaths`, `aws:SourceAccount`, or `aws:SourceArn` condition keys. These scope access performed on behalf of resources within a particular organization, specific organizational units, a specific AWS account, or a particular resource, respectively. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c788c8a1-6c57-5676-bfaa-8a85c71d20d4"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "41b8b1fb-6ac7-5359-ab7d-50d3a2d18d6a"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:42Z",
+      "lastUpdateTime": "2026-11-07T03:53:42Z"
+    },
+    {
+      "id": "acb66794-342c-5758-8701-1106bbe46f11",
+      "alias": "Implementation.SFN.State.2",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::RESOURCE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "sts:AssumeRole"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                },
+                {
+                  "key": "aws:PrincipalOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:PrincipalAccount"
+                    },
+                    {
+                      "key": "aws:PrincipalOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "sts:AssumeRole"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                },
+                {
+                  "key": "aws:SourceAccount"
+                },
+                {
+                  "key": "aws:SourceOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:SourceOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `sts:AssumeRole` with the `aws:PrincipalOrgID` condition key in a resource control policy (RCP), while exempting AWS services acting on your behalf (`aws:PrincipalIsAWSService`) and scoping those service requests with `aws:SourceOrgID`. These conditions help prevent principals outside your organization from assuming your AWS Step Functions state's execution role, `$.roleArn`.",
+          "mitigationId": "41b8b1fb-6ac7-5359-ab7d-50d3a2d18d6a"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted identities, use the `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, or `aws:PrincipalAccount` condition keys. These scope access to IAM principals within a particular organization, specific organizational units, or a specific AWS account, respectively. These keys do not contain your organization or account values for requests by AWS service principals, so apply them only when `aws:PrincipalIsAWSService` is `false`. As a defense-in-depth measure, use the `aws:SourceOrgID`, `aws:SourceOrgPaths`, `aws:SourceAccount`, or `aws:SourceArn` condition keys to restrict service access to your roles. These scope access performed on behalf of resources within a particular organization, specific organizational units, a specific AWS account, or a particular resource, respectively. Apply them only when `aws:PrincipalIsAWSService` is `true`. Also require that `aws:SourceAccount` is present in the request context, because not every service integration populates these keys. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/resource_control_policies/identity_perimeter_rcp.json",
+              "title": "RCP sample: identity perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c788c8a1-6c57-5676-bfaa-8a85c71d20d4"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "41b8b1fb-6ac7-5359-ab7d-50d3a2d18d6a"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:42Z",
+      "lastUpdateTime": "2026-11-07T03:53:42Z"
+    },
+    {
+      "id": "40f2df83-d5ad-55bb-937d-55d5d9ab8d80",
+      "alias": "Implementation.SFN.State.3",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "states:InvokeHTTPEndpoint"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "states:HTTPEndpoint"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `states:InvokeHTTPEndpoint` with the `states:HTTPEndpoint` condition key in a service control policy (SCP). This condition helps prevent an AWS Step Functions state from calling an HTTPS endpoint you have not designated as trusted.",
+          "mitigationId": "a7d2d7f8-994a-52e9-add6-095b442344bb"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "An HTTP Task needs the `states:InvokeHTTPEndpoint` permission to call its HTTPS endpoint. Restricting this permission with the `states:HTTPEndpoint` condition key in a service control policy (SCP) helps prevent requests to endpoints you do not trust. This service-specific control extends your resource perimeter to non-AWS HTTPS endpoints. It helps your identities access only trusted resources.",
+          "links": [
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/service_control_policies/service_specific_controls/restrict_untrusted_endpoints_scp.json",
+              "title": "Example SCP: restrict untrusted endpoints (data perimeter policy examples)"
+            }
+          ],
+          "mitigationId": "a7d2d7f8-994a-52e9-add6-095b442344bb"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c788c8a1-6c57-5676-bfaa-8a85c71d20d4"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "a7d2d7f8-994a-52e9-add6-095b442344bb"
+        }
+      ],
+      "createTime": "2026-12-11T23:42:43Z",
+      "lastUpdateTime": "2026-12-17T17:55:15Z"
+    },
+    {
+      "id": "ba93a42d-1d0b-504a-bb00-6a748e9f68e9",
+      "alias": "Implementation.SFN.StateMachine.1",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::StepFunctions::StateMachine",
+              "properties": [
+                {
+                  "path": "$.LoggingConfiguration.Level"
+                },
+                {
+                  "path": "$.LoggingConfiguration.Destinations[*].CloudWatchLogsLogGroup.LogGroupArn"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating that `$.LoggingConfiguration.Level`, the log level, is `ALL`, `ERROR` or `FATAL` and that `$.LoggingConfiguration.Destinations[*].CloudWatchLogsLogGroup.LogGroupArn`, the destination log group ARN, is set before provisioning. That check helps prevent an AWS Step Functions state machine from being provisioned without configured execution history logging to CloudWatch Logs, which helps you detect failed, aborted or timed-out executions.",
+          "mitigationId": "ddd04705-7efc-5010-a4eb-ed62b40bcd34"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "ddd04705-7efc-5010-a4eb-ed62b40bcd34"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-11-07T03:53:34Z"
+    },
+    {
+      "id": "64e2ab50-b3e1-5f2e-80ba-4e48b897b706",
+      "alias": "Implementation.SFN.StateMachine.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::MANAGEMENT_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "cloudwatch-logs",
+              "operation": "DeleteLogGroup",
+              "requestParameters": [
+                {
+                  "path": "$.logGroupName"
+                }
+              ]
+            },
+            {
+              "service": "cloudwatch-logs",
+              "operation": "DeleteLogStream",
+              "requestParameters": [
+                {
+                  "path": "$.logGroupName"
+                }
+              ]
+            },
+            {
+              "service": "cloudwatch-logs",
+              "operation": "PutRetentionPolicy",
+              "requestParameters": [
+                {
+                  "path": "$.logGroupName"
+                },
+                {
+                  "path": "$.retentionInDays"
+                }
+              ]
+            },
+            {
+              "service": "sfn",
+              "operation": "CreateStateMachine",
+              "requestParameters": [
+                {
+                  "path": "$.loggingConfiguration.destinations[*].cloudWatchLogsLogGroup.logGroupArn"
+                },
+                {
+                  "path": "$.loggingConfiguration.level"
+                }
+              ]
+            },
+            {
+              "service": "sfn",
+              "operation": "PublishStateMachineVersion"
+            },
+            {
+              "service": "sfn",
+              "operation": "UpdateStateMachine",
+              "requestParameters": [
+                {
+                  "path": "$.loggingConfiguration.destinations[*].cloudWatchLogsLogGroup.logGroupArn"
+                },
+                {
+                  "path": "$.loggingConfiguration.level"
+                },
+                {
+                  "path": "$.publish"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording `UpdateStateMachine` calls that set `$.loggingConfiguration.level`, the state machine's log level, or `$.loggingConfiguration.destinations[*].cloudWatchLogsLogGroup.logGroupArn`, the destination log group. Recording these calls alongside CloudWatch Logs `DeleteLogGroup`, `DeleteLogStream`, and `PutRetentionPolicy` calls on the destination log group helps you detect changes that disable or weaken execution history logging or erase its log records. Recording `CreateStateMachine` as well lets you detect a state machine created without this logging.",
+          "mitigationId": "ddd04705-7efc-5010-a4eb-ed62b40bcd34"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "ddd04705-7efc-5010-a4eb-ed62b40bcd34"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-11-07T03:53:34Z"
+    },
+    {
+      "id": "38512f00-25e7-53b3-917c-4df2b4252aa7",
+      "alias": "Implementation.SFN.StateMachine.3",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "sfn",
+              "operation": "ListStateMachines",
+              "responseParameters": [
+                {
+                  "path": "$.stateMachines[*].stateMachineArn"
+                }
+              ]
+            },
+            {
+              "service": "sfn",
+              "operation": "ListStateMachineVersions",
+              "requestParameters": [
+                {
+                  "path": "$.stateMachineArn"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.stateMachineVersions[*].stateMachineVersionArn"
+                }
+              ]
+            },
+            {
+              "service": "sfn",
+              "operation": "DescribeStateMachine",
+              "requestParameters": [
+                {
+                  "path": "$.stateMachineArn"
+                },
+                {
+                  "path": "$.includedData",
+                  "expectedValue": "METADATA_ONLY"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.loggingConfiguration.level"
+                },
+                {
+                  "path": "$.loggingConfiguration.destinations[*].cloudWatchLogsLogGroup.logGroupArn"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.loggingConfiguration.level`, the log level that selects which execution history events are logged, and `$.loggingConfiguration.destinations[*].cloudWatchLogsLogGroup.logGroupArn`, the CloudWatch Logs log group that receives them, as each state machine and each published version reports them. Flagging state machines that do not have logging enabled, or that log below the minimum level or outside the log groups you specify, helps you detect gaps in execution history logging to CloudWatch Logs.",
+          "mitigationId": "ddd04705-7efc-5010-a4eb-ed62b40bcd34"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "ddd04705-7efc-5010-a4eb-ed62b40bcd34"
+        }
+      ],
+      "createTime": "2026-12-04T03:43:20Z",
+      "lastUpdateTime": "2026-12-04T03:43:20Z"
+    },
+    {
+      "id": "f62e5b7d-653b-50c0-8f77-64569bde5769",
+      "alias": "Implementation.SFN.StateMachine.4",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::StepFunctions::StateMachine",
+              "properties": [
+                {
+                  "path": "$.RoleArn"
+                }
+              ]
+            }
+          ],
+          "governedApiOperations": [
+            {
+              "service": "iam",
+              "operation": "GetRole",
+              "requestParameters": [
+                {
+                  "path": "$.RoleName"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.Role.AssumeRolePolicyDocument"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoPublicAccess",
+              "requestParameters": [
+                {
+                  "path": "$.policyDocument"
+                },
+                {
+                  "path": "$.resourceType",
+                  "expectedValue": "AWS::IAM::AssumeRolePolicyDocument"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result",
+                  "expectedValue": "PASS"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoNewAccess",
+              "requestParameters": [
+                {
+                  "path": "$.newPolicyDocument"
+                },
+                {
+                  "path": "$.existingPolicyDocument"
+                },
+                {
+                  "path": "$.policyType",
+                  "expectedValue": "RESOURCE_POLICY"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result",
+                  "expectedValue": "PASS"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoNewAccess",
+              "requestParameters": [
+                {
+                  "path": "$.newPolicyDocument"
+                },
+                {
+                  "path": "$.existingPolicyDocument"
+                },
+                {
+                  "path": "$.policyType",
+                  "expectedValue": "RESOURCE_POLICY"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result",
+                  "expectedValue": "PASS"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating the trust policy of `$.RoleArn`, your state machine's execution role, including source conditions on service principals, before provisioning. This helps prevent the state machine from being provisioned when that trust policy can grant public access, or role assumption beyond the reference policies you maintain.",
+          "mitigationId": "387e7836-92e7-565e-9663-e1d9e1c355c3"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "This implementation recommends using IAM Access Analyzer custom policy checks. Custom policy checks (`CheckNoPublicAccess`, `CheckNoNewAccess`) use automated reasoning to provide a higher level of assurance. They provably verify that a policy does not grant public access or grant new access beyond a reference policy you maintain. The first reference policy for `CheckNoNewAccess` allowlists the principals this role's trust policy may grant assumption to. The check fails when the trust policy grants role assumption beyond that allowlist. Example reference policies for role trust policies are available in the IAM Access Analyzer custom policy checks samples repository. The second reference policy for `CheckNoNewAccess` encodes the source conditions you accept when the service principal assumes the role: one role-assumption statement per accepted combination of the `aws:SourceArn`, `aws:SourceAccount`, `aws:SourceOrgID`, or `aws:SourceOrgPaths` condition keys, with placeholders for your account, organization, and resource values. The check fails when the trust policy grants role assumption that no statement of the reference allows, including grants that omit the condition keys or weaken them with `IfExists`.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-custom-policy-checks.html",
+              "title": "IAM Access Analyzer custom policy checks"
+            },
+            {
+              "href": "https://github.com/aws-samples/iam-access-analyzer-custom-policy-check-samples",
+              "title": "IAM Access Analyzer custom policy checks samples"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "387e7836-92e7-565e-9663-e1d9e1c355c3"
+        }
+      ],
+      "createTime": "2026-12-04T03:43:20Z",
+      "lastUpdateTime": "2026-12-04T03:43:20Z"
+    },
+    {
+      "id": "fad8e7f8-d30f-5721-ac0f-7d9c9f1fa5c5",
+      "alias": "Implementation.SFN.StateMachine.5",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "sfn",
+              "operation": "ListStateMachines",
+              "responseParameters": [
+                {
+                  "path": "$.stateMachines[*].stateMachineArn"
+                }
+              ]
+            },
+            {
+              "service": "sfn",
+              "operation": "ListStateMachineVersions",
+              "requestParameters": [
+                {
+                  "path": "$.stateMachineArn"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.stateMachineVersions[*].stateMachineVersionArn"
+                }
+              ]
+            },
+            {
+              "service": "sfn",
+              "operation": "DescribeStateMachine",
+              "requestParameters": [
+                {
+                  "path": "$.stateMachineArn"
+                },
+                {
+                  "path": "$.includedData",
+                  "expectedValue": "METADATA_ONLY"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.roleArn"
+                }
+              ]
+            },
+            {
+              "service": "iam",
+              "operation": "GetRole",
+              "requestParameters": [
+                {
+                  "path": "$.RoleName"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.Role.AssumeRolePolicyDocument"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoPublicAccess",
+              "requestParameters": [
+                {
+                  "path": "$.policyDocument"
+                },
+                {
+                  "path": "$.resourceType",
+                  "expectedValue": "AWS::IAM::AssumeRolePolicyDocument"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result",
+                  "expectedValue": "PASS"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoNewAccess",
+              "requestParameters": [
+                {
+                  "path": "$.newPolicyDocument"
+                },
+                {
+                  "path": "$.existingPolicyDocument"
+                },
+                {
+                  "path": "$.policyType",
+                  "expectedValue": "RESOURCE_POLICY"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result",
+                  "expectedValue": "PASS"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoNewAccess",
+              "requestParameters": [
+                {
+                  "path": "$.newPolicyDocument"
+                },
+                {
+                  "path": "$.existingPolicyDocument"
+                },
+                {
+                  "path": "$.policyType",
+                  "expectedValue": "RESOURCE_POLICY"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result",
+                  "expectedValue": "PASS"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.roleArn`, your state machine's execution role, then evaluating `$.Role.AssumeRolePolicyDocument`, that role's trust policy, with IAM Access Analyzer. Flagging trust policies that allow public role assumption, or assumption beyond your reference policies, helps you detect overly permissive role assumption.",
+          "mitigationId": "387e7836-92e7-565e-9663-e1d9e1c355c3"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "This implementation recommends using IAM Access Analyzer custom policy checks. Custom policy checks (`CheckNoPublicAccess`, `CheckNoNewAccess`) use automated reasoning to provide a higher level of assurance. They provably verify that a policy does not grant public access or grant new access beyond a reference policy you maintain. The first reference policy for `CheckNoNewAccess` allowlists the principals this role's trust policy may grant assumption to. The check fails when the trust policy grants role assumption beyond that allowlist. Example reference policies for role trust policies are available in the IAM Access Analyzer custom policy checks samples repository. The second reference policy for `CheckNoNewAccess` encodes the source conditions you accept when the service principal assumes the role: one role-assumption statement per accepted combination of the `aws:SourceArn`, `aws:SourceAccount`, `aws:SourceOrgID`, or `aws:SourceOrgPaths` condition keys, with placeholders for your account, organization, and resource values. The check fails when the trust policy grants role assumption that no statement of the reference allows, including grants that omit the condition keys or weaken them with `IfExists`.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-custom-policy-checks.html",
+              "title": "IAM Access Analyzer custom policy checks"
+            },
+            {
+              "href": "https://github.com/aws-samples/iam-access-analyzer-custom-policy-check-samples",
+              "title": "IAM Access Analyzer custom policy checks samples"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "387e7836-92e7-565e-9663-e1d9e1c355c3"
+        }
+      ],
+      "createTime": "2026-12-04T03:43:20Z",
+      "lastUpdateTime": "2026-12-04T03:43:20Z"
+    },
+    {
+      "id": "738f95eb-9b49-5f32-ae61-b42fab38bba0",
+      "alias": "Implementation.SFN.StateMachine.6",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::IAM::Role::TRUST_POLICY",
+      "implementationGuide": {
+        "roleTrustPolicy": {
+          "governedIamPermissions": [
+            {
+              "principal": {
+                "service": "states.amazonaws.com"
+              },
+              "actions": [
+                {
+                  "action": "sts:AssumeRole"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:SourceAccount",
+                  "alternatives": [
+                    {
+                      "key": "aws:SourceOrgID"
+                    },
+                    {
+                      "key": "aws:SourceOrgPaths"
+                    }
+                  ]
+                },
+                {
+                  "key": "aws:SourceArn"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends a trust policy that restricts assumption of your AWS Step Functions state machine's IAM execution role, `$.roleArn`, to the `states.amazonaws.com` service principal with the `aws:SourceArn` and `aws:SourceAccount` condition keys. These conditions help prevent AWS Step Functions from assuming the role on behalf of state machines outside the sources you specify.",
+          "mitigationId": "387e7836-92e7-565e-9663-e1d9e1c355c3"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Confirm that IAM role trust policies grant access only to the AWS service principals you intend. Review the `Principal` element of each policy and verify it names only the service principals your workload requires. As a defense-in-depth measure, use the `aws:SourceOrgID`, `aws:SourceOrgPaths`, `aws:SourceAccount`, or `aws:SourceArn` condition keys. These scope access performed on behalf of resources within a particular organization, specific organizational units, a specific AWS account, or a particular resource, respectively. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "387e7836-92e7-565e-9663-e1d9e1c355c3"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-11-07T03:53:34Z"
+    },
+    {
+      "id": "253a82a4-7154-59a6-bb7e-f64a1b39e4ef",
+      "alias": "Implementation.SFN.StateMachine.7",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::RESOURCE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "sts:AssumeRole"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                },
+                {
+                  "key": "aws:PrincipalOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:PrincipalAccount"
+                    },
+                    {
+                      "key": "aws:PrincipalOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "sts:AssumeRole"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                },
+                {
+                  "key": "aws:SourceAccount"
+                },
+                {
+                  "key": "aws:SourceOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:SourceOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `sts:AssumeRole` with the `aws:PrincipalOrgID` condition key in a resource control policy (RCP), while exempting AWS services acting on your behalf (`aws:PrincipalIsAWSService`) and scoping those service requests with `aws:SourceOrgID`. These conditions help prevent principals outside your organization from assuming your state machine's execution role, `$.roleArn`.",
+          "mitigationId": "387e7836-92e7-565e-9663-e1d9e1c355c3"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted identities, use the `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, or `aws:PrincipalAccount` condition keys. These scope access to IAM principals within a particular organization, specific organizational units, or a specific AWS account, respectively. These keys do not contain your organization or account values for requests by AWS service principals, so apply them only when `aws:PrincipalIsAWSService` is `false`. As a defense-in-depth measure, use the `aws:SourceOrgID`, `aws:SourceOrgPaths`, `aws:SourceAccount`, or `aws:SourceArn` condition keys to restrict service access to your roles. These scope access performed on behalf of resources within a particular organization, specific organizational units, a specific AWS account, or a particular resource, respectively. Apply them only when `aws:PrincipalIsAWSService` is `true`. Also require that `aws:SourceAccount` is present in the request context, because not every service integration populates these keys. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/resource_control_policies/identity_perimeter_rcp.json",
+              "title": "RCP sample: identity perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "387e7836-92e7-565e-9663-e1d9e1c355c3"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-11-07T03:53:34Z"
+    },
+    {
+      "id": "c65af8b0-1797-51ef-9b30-5892cdfd18f3",
+      "alias": "Implementation.SFN.StateMachine.8",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::StepFunctions::StateMachine",
+              "properties": [
+                {
+                  "path": "$.EncryptionConfiguration.Type"
+                },
+                {
+                  "path": "$.EncryptionConfiguration.KmsKeyId"
+                }
+              ]
+            }
+          ],
+          "governedApiOperations": [
+            {
+              "service": "kms",
+              "operation": "DescribeKey",
+              "requestParameters": [
+                {
+                  "path": "$.KeyId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.KeyMetadata.KeyManager",
+                  "expectedValue": "CUSTOMER"
+                },
+                {
+                  "path": "$.KeyMetadata.AWSAccountId"
+                },
+                {
+                  "path": "$.KeyMetadata.Origin"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating `$.EncryptionConfiguration.KmsKeyId`, the KMS key that encrypts your state machine's definition and execution history, and `$.EncryptionConfiguration.Type`, the encryption option, set to `CUSTOMER_MANAGED_KMS_KEY` before provisioning. Requiring a customer managed key in your account, with key material that is neither imported nor held in an external key store, helps prevent a Step Functions state machine from being provisioned without a key whose policy, lifecycle, and key material you control.",
+          "mitigationId": "21c68cba-f941-5411-ba74-676053b61704"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "21c68cba-f941-5411-ba74-676053b61704"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-11-07T03:53:34Z"
+    },
+    {
+      "id": "baaa52c5-2291-5725-8b0d-16b1d4639612",
+      "alias": "Implementation.SFN.StateMachine.9",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "sfn",
+              "operation": "ListStateMachines",
+              "responseParameters": [
+                {
+                  "path": "$.stateMachines[*].stateMachineArn"
+                }
+              ]
+            },
+            {
+              "service": "sfn",
+              "operation": "ListStateMachineVersions",
+              "requestParameters": [
+                {
+                  "path": "$.stateMachineArn"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.stateMachineVersions[*].stateMachineVersionArn"
+                }
+              ]
+            },
+            {
+              "service": "sfn",
+              "operation": "DescribeStateMachine",
+              "requestParameters": [
+                {
+                  "path": "$.stateMachineArn"
+                },
+                {
+                  "path": "$.includedData",
+                  "expectedValue": "METADATA_ONLY"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.encryptionConfiguration.type"
+                },
+                {
+                  "path": "$.encryptionConfiguration.kmsKeyId"
+                }
+              ]
+            },
+            {
+              "service": "kms",
+              "operation": "DescribeKey",
+              "requestParameters": [
+                {
+                  "path": "$.KeyId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.KeyMetadata.KeyManager",
+                  "expectedValue": "CUSTOMER"
+                },
+                {
+                  "path": "$.KeyMetadata.AWSAccountId"
+                },
+                {
+                  "path": "$.KeyMetadata.Origin"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.encryptionConfiguration.type`, the encryption type, and `$.encryptionConfiguration.kmsKeyId`, the AWS KMS key that encrypts your state machine's definition and execution history, as each state machine and each published version reports them, and resolving `$.KeyMetadata.KeyManager`, `$.KeyMetadata.AWSAccountId`, and `$.KeyMetadata.Origin` for each key. Flagging state machines whose key is not a customer managed key in your account, or whose key material is imported or held in an external key store, helps you detect where you do not control the key policy, lifecycle, or key material.",
+          "mitigationId": "21c68cba-f941-5411-ba74-676053b61704"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "21c68cba-f941-5411-ba74-676053b61704"
+        }
+      ],
+      "createTime": "2026-11-30T11:48:45Z",
+      "lastUpdateTime": "2026-12-14T19:10:47Z"
+    },
+    {
+      "id": "4197b7d9-dd6d-5ee5-b871-e641287aaf7d",
+      "alias": "Implementation.SFN.StateMachine.10",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::StepFunctions::StateMachine",
+              "properties": [
+                {
+                  "path": "$.Definition"
+                },
+                {
+                  "path": "$.DefinitionString"
+                },
+                {
+                  "path": "$.DefinitionSubstitutions{key}"
+                },
+                {
+                  "path": "$.DefinitionS3Location.Bucket"
+                },
+                {
+                  "path": "$.DefinitionS3Location.Key"
+                },
+                {
+                  "path": "$.DefinitionS3Location.Version"
+                }
+              ]
+            }
+          ],
+          "governedApiOperations": [
+            {
+              "service": "s3",
+              "operation": "GetObject",
+              "requestParameters": [
+                {
+                  "path": "$.Bucket"
+                },
+                {
+                  "path": "$.Key"
+                },
+                {
+                  "path": "$.VersionId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.Body"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating `$.Definition` or `$.DefinitionString`, the definition holding each HTTP Task's and API Gateway task's `ApiEndpoint`, `$.DefinitionSubstitutions{key}`, its placeholder values, and `$.DefinitionS3Location.Bucket` and `$.DefinitionS3Location.Key`, the Amazon S3 object the hook reads with `GetObject` when the definition is stored there, before provisioning. That check helps prevent an AWS Step Functions state machine from being provisioned with an HTTPS endpoint URL or Amazon API Gateway API endpoint outside your organization's trust boundary.",
+          "mitigationId": "cb4832fb-d9cf-5a0e-b1ec-19bc99228e7a"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "Each HTTP Task and API Gateway task in your state machine definition names an HTTPS endpoint that Step Functions calls during an execution. An HTTP Task endpoint can be a third-party API outside AWS. Your template supplies that definition inline through `$.Definition` or `$.DefinitionString`, or from the Amazon S3 object that `$.DefinitionS3Location.Bucket` and `$.DefinitionS3Location.Key` name. `$.DefinitionSubstitutions{key}` can fill the definition's placeholders with endpoint values. Validating these properties before provisioning helps prevent your developers from specifying HTTPS endpoints that do not belong to your organization.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-stepfunctions-statemachine.html#cfn-stepfunctions-statemachine-definition",
+              "title": "AWS::StepFunctions::StateMachine Definition property"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-stepfunctions-statemachine.html#cfn-stepfunctions-statemachine-definitionstring",
+              "title": "AWS::StepFunctions::StateMachine DefinitionString property"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-stepfunctions-statemachine.html#cfn-stepfunctions-statemachine-definitions3location",
+              "title": "AWS::StepFunctions::StateMachine DefinitionS3Location property"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-stepfunctions-statemachine.html#cfn-stepfunctions-statemachine-definitionsubstitutions",
+              "title": "AWS::StepFunctions::StateMachine DefinitionSubstitutions property"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/AWSCloudFormation/latest/TemplateReference/aws-resource-stepfunctions-statemachine.html",
+              "title": "AWS::StepFunctions::StateMachine resource type reference"
+            }
+          ],
+          "mitigationId": "cb4832fb-d9cf-5a0e-b1ec-19bc99228e7a"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "cb4832fb-d9cf-5a0e-b1ec-19bc99228e7a"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-11T23:42:36Z"
+    },
+    {
+      "id": "fff7d5b2-6ed2-5cdb-9c47-c066ae88b325",
+      "alias": "Implementation.SFN.StateMachine.11",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "sfn",
+              "operation": "ListStateMachines",
+              "responseParameters": [
+                {
+                  "path": "$.stateMachines[*].stateMachineArn"
+                }
+              ]
+            },
+            {
+              "service": "sfn",
+              "operation": "ListStateMachineVersions",
+              "requestParameters": [
+                {
+                  "path": "$.stateMachineArn"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.stateMachineVersions[*].stateMachineVersionArn"
+                }
+              ]
+            },
+            {
+              "service": "sfn",
+              "operation": "DescribeStateMachine",
+              "requestParameters": [
+                {
+                  "path": "$.stateMachineArn"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.definition"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.definition`, the Amazon States Language definition whose HTTP Tasks and API Gateway tasks name an endpoint, recorded on each state machine and published version. Flagging an HTTP Task or API Gateway task endpoint you have not designated as trusted helps you detect state data sent to endpoints outside your organization's trust boundary.",
+          "mitigationId": "cb4832fb-d9cf-5a0e-b1ec-19bc99228e7a"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "cb4832fb-d9cf-5a0e-b1ec-19bc99228e7a"
+        }
+      ],
+      "createTime": "2026-11-07T19:08:28Z",
+      "lastUpdateTime": "2026-12-17T17:55:07Z"
+    },
+    {
+      "id": "df79429a-01da-560e-b56c-1e60e8672b2d",
+      "alias": "Implementation.SFN.StateMachine.12",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "states:InvokeHTTPEndpoint"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "states:HTTPEndpoint"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `states:InvokeHTTPEndpoint` with the `states:HTTPEndpoint` condition key in a service control policy (SCP). This condition helps prevent a state machine's HTTP Task from calling an HTTPS endpoint you have not designated as trusted.",
+          "mitigationId": "cb4832fb-d9cf-5a0e-b1ec-19bc99228e7a"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "An HTTP Task needs the `states:InvokeHTTPEndpoint` permission to call its HTTPS endpoint. Restricting this permission with the `states:HTTPEndpoint` condition key in a service control policy (SCP) helps prevent requests to endpoints you do not trust. This service-specific control extends your resource perimeter to non-AWS HTTPS endpoints. It helps your identities access only trusted resources.",
+          "links": [
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/service_control_policies/service_specific_controls/restrict_untrusted_endpoints_scp.json",
+              "title": "Data perimeter example SCP that restricts untrusted endpoints"
+            }
+          ],
+          "mitigationId": "cb4832fb-d9cf-5a0e-b1ec-19bc99228e7a"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "cb4832fb-d9cf-5a0e-b1ec-19bc99228e7a"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-17T17:55:07Z"
+    },
+    {
+      "id": "48eda716-6246-5984-8982-b0d785ca1e4b",
+      "alias": "Implementation.SFN.StateMachine.13",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::StepFunctions::StateMachine",
+              "properties": [
+                {
+                  "path": "$.Tags[*].Key"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating, before provisioning, that `$.Tags[*].Key` declares owner and purpose tags. Requiring those tags helps prevent a state machine that omits them from being provisioned and helps keep ownership and business function attributable.",
+          "mitigationId": "2521bdeb-48cb-5097-9a8d-9ad1d7e85e41"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "2521bdeb-48cb-5097-9a8d-9ad1d7e85e41"
+        }
+      ],
+      "createTime": "2026-12-11T23:42:36Z",
+      "lastUpdateTime": "2026-12-17T17:55:07Z"
+    },
+    {
+      "id": "390c3b8d-2aa3-5385-9000-39a7c34b3c5a",
+      "alias": "Implementation.SFN.StateMachine.14",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "CHANGE_TRIGGERED",
+          "governedConfigurationItemProperties": [
+            {
+              "configurationItem": "AWS::StepFunctions::StateMachine",
+              "properties": [
+                {
+                  "path": "$.tags[*].key"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.tags[*].key` on each state machine and flagging any that omit your required owner and purpose tag keys. Surfacing those resources helps you attribute each state machine to an accountable owner and the business function it supports.",
+          "mitigationId": "2521bdeb-48cb-5097-9a8d-9ad1d7e85e41"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "2521bdeb-48cb-5097-9a8d-9ad1d7e85e41"
+        }
+      ],
+      "createTime": "2026-12-11T23:42:36Z",
+      "lastUpdateTime": "2026-12-17T17:55:07Z"
+    },
+    {
+      "id": "bc5a29b7-6f37-5e2a-afe9-f1f9a16e4b34",
+      "alias": "Implementation.SFN.StateMachine.15",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "states:CreateStateMachine"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "states:TagResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:states:*:*:stateMachine:*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "states:UntagResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:states:*:*:stateMachine:*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `states:CreateStateMachine` and `states:TagResource` with the `aws:RequestTag/owner`, `aws:RequestTag/purpose`, and `aws:TagKeys` condition keys in a service control policy (SCP). These conditions help prevent creating or tagging a state machine without the owner and purpose tag keys, or removing them through `states:UntagResource`.",
+          "mitigationId": "2521bdeb-48cb-5097-9a8d-9ad1d7e85e41"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Use `aws:RequestTag/owner` and `aws:RequestTag/purpose` so that a request omitting either one is denied. Use `aws:TagKeys` to require each key in its exact case because the tag-key portion of `aws:RequestTag/tag-key` is not case-sensitive. Also use `aws:TagKeys` on the untag action so that a request removing either key is denied."
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "2521bdeb-48cb-5097-9a8d-9ad1d7e85e41"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-12-17T17:55:07Z"
+    },
+    {
+      "id": "52b590a8-f41a-5392-ac19-c9d119039022",
+      "alias": "ManagedControl.SFN.StateMachine.1",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "managedImplementation": {
+        "arn": "arn:aws:controlcatalog:::control/15ztbhagqqtdfir8jp8m1jkdk",
+        "controlAliases": [
+          "CONFIG.STEPFUNCTIONS.DT.1"
+        ],
+        "title": "Checks if AWS Step Functions machine has logging enabled",
+        "description": "Checks if AWS Step Functions machine has logging enabled. The rule is NON_COMPLIANT if a state machine does not have logging enabled or the logging configuration is not at the minimum level provided.",
+        "implementationIdentifier": "STEP_FUNCTIONS_STATE_MACHINE_LOGGING_ENABLED",
+        "source": "Controls governing this resource/service"
+      },
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "ddd04705-7efc-5010-a4eb-ed62b40bcd34"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-11-07T03:53:34Z"
+    },
+    {
+      "id": "51c806fb-5cd3-5ee3-afa6-c0c2b6d21335",
+      "alias": "ManagedControl.SFN.StateMachine.2",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "managedImplementation": {
+        "arn": "arn:aws:controlcatalog:::control/df61o7uwv7t62vpg8378iqa1k",
+        "controlAliases": [
+          "CT.STEPFUNCTIONS.PR.1"
+        ],
+        "title": "Require an AWS Step Functions state machine to have logging activated",
+        "description": "This control checks whether an AWS Step Functions state machine has logging enabled.",
+        "source": "Controls governing this resource/service"
+      },
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "ddd04705-7efc-5010-a4eb-ed62b40bcd34"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-11-07T03:53:34Z"
+    },
+    {
+      "id": "2fafb535-1385-5efa-83d4-3b69354977d4",
+      "alias": "ManagedControl.SFN.StateMachine.3",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "managedImplementation": {
+        "arn": "arn:aws:controlcatalog:::control/8fwnlmzviri5g97hctlrlsjyt",
+        "controlAliases": [
+          "CONFIG.STEPFUNCTIONS.DT.2"
+        ],
+        "title": "Checks if AWS Step Functions state machines have tags",
+        "description": "Checks if AWS Step Functions state machines have tags. Optionally, you can specify tag keys. The rule is NON_COMPLIANT if there are no tags or if the specified tag keys are not present. The rule does not check for tags starting with 'aws:'.",
+        "implementationIdentifier": "STEPFUNCTIONS_STATE_MACHINE_TAGGED",
+        "source": "Controls governing this resource/service"
+      },
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "15a8e58e-4ae3-5308-9b26-23455aefc98f"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "2521bdeb-48cb-5097-9a8d-9ad1d7e85e41"
+        }
+      ],
+      "createTime": "2026-11-07T03:53:34Z",
+      "lastUpdateTime": "2026-11-07T03:53:34Z"
+    }
+  ]
+}

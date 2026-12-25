@@ -1,0 +1,3610 @@
+{
+  "metadata": {
+    "name": "grafana",
+    "id": "d88959d6-ec33-53d3-9da1-bd85b55d6a11",
+    "overview": "Amazon Managed Grafana is a fully managed service for running open source Grafana, a widely used data visualization and analytics tool. It helps teams query, correlate, and visualize operational metrics, logs, and traces from many sources in one place. AWS handles provisioning, scaling, security patching, and maintenance of the underlying Grafana servers.\n\nEach logically isolated Grafana environment lets users build dashboards, explore data ad hoc, and configure alerts. It connects natively to AWS monitoring and analytics services and supports open source, third-party, and other cloud data sources through plugins. Data from multiple accounts and Regions can be brought together for centralized observability.\n\nUsers sign in through single sign-on, using AWS IAM Identity Center or a SAML 2.0 identity provider, and receive administrator, editor, or viewer access. Encryption at rest, inbound network restrictions, private VPC connectivity, and audit logging are designed to help meet corporate governance requirements.",
+    "category": "MANAGEMENT_AND_GOVERNANCE",
+    "identifiers": {
+      "iam": [
+        "grafana"
+      ],
+      "fullName": "Amazon Managed Grafana",
+      "shortName": "Amazon Managed Grafana",
+      "cfn": [
+        "AWS::Grafana"
+      ],
+      "config": [
+        "AWS::Grafana"
+      ]
+    },
+    "useCases": [
+      "Building unified operational dashboards that combine CloudWatch metrics and logs, Prometheus container metrics, X-Ray traces, and OpenSearch log data so on-call engineers can troubleshoot incidents from a single console.",
+      "Monitoring Amazon EKS clusters and containerized Java or Kafka workloads by pairing Amazon Managed Service for Prometheus metric collection with prebuilt Grafana dashboards and alert rules that notify teams through channels such as Amazon SNS or Slack.",
+      "Providing centralized, multi-account and multi-Region observability for an AWS organization, where a dedicated monitoring account visualizes telemetry from member accounts across selected organizational units.",
+      "Migrating self-managed or on-premises Grafana deployments to a managed service, replacing long-lived data source credentials with IAM roles and centralizing user sign-in through a corporate identity provider.",
+      "Visualizing industrial IoT, time-series, and business analytics data from AWS IoT SiteWise, Amazon Timestream, Amazon Athena, and Amazon Redshift alongside third-party Enterprise sources such as Datadog, Splunk, or ServiceNow."
+    ],
+    "relationshipToOtherNamespaces": [
+      {
+        "namespace": "cloudwatch",
+        "relationship": "Built-in data source for metrics and alarms (CloudWatch plugin, including Metrics Insights and PromQL). Service-managed mode attaches the AmazonGrafanaCloudWatchAccess policy, and same-Region CloudWatch traffic uses PrivateLink by default.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/using-amazon-cloudwatch-in-AMG.html"
+      },
+      {
+        "namespace": "cloudwatch-logs",
+        "relationship": "The CloudWatch data source queries CloudWatch Logs and Logs Insights (logs:StartQuery, GetQueryResults, GetLogEvents). CloudWatch Logs can also track the KMS requests the service makes against a CMK.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/security-iam-awsmanpol.html"
+      },
+      {
+        "namespace": "oam",
+        "relationship": "CloudWatch cross-account observability in the CloudWatch data source relies on Observability Access Manager (oam:ListSinks, oam:ListAttachedLinks). OAM has no VPC endpoint, so VPC-connected workspaces need a NAT gateway.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/cloudwatch-cross-account.html"
+      },
+      {
+        "namespace": "opensearch",
+        "relationship": "Built-in data source for logs and traces from Amazon OpenSearch Service domains. The service-managed policy grants es:ESHttpGet/ESHttpPost and domain discovery permissions.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/AMG-manage-permissions.html"
+      },
+      {
+        "namespace": "opensearchserverless",
+        "relationship": "The OpenSearch data source can query OpenSearch Serverless collections (Grafana 9.4+), with access governed by OpenSearch Serverless data access policies.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/datasources-opensearch-serverless.html"
+      },
+      {
+        "namespace": "xray",
+        "relationship": "Built-in data source for distributed traces. Service-managed mode attaches AWSXrayReadOnlyAccess, and traffic uses PrivateLink by default.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/x-ray-data-source.html"
+      },
+      {
+        "namespace": "iotsitewise",
+        "relationship": "Built-in data source for industrial asset data. Service-managed mode attaches AWSIoTSiteWiseReadOnlyAccess.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/using-iotsitewise-in-AMG.html"
+      },
+      {
+        "namespace": "iottwinmaker",
+        "relationship": "Data source and app plugin for digital twin visualization. Its permissions are not managed by Amazon Managed Grafana, and the app plugin is unsupported in Grafana v13.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/aws-datasources-plugin.html"
+      },
+      {
+        "namespace": "timestream-query",
+        "relationship": "Built-in data source for querying Amazon Timestream time-series data. Service-managed mode attaches AmazonTimestreamReadOnlyAccess.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/timestream-datasource.html"
+      },
+      {
+        "namespace": "amp",
+        "relationship": "Primary Prometheus-compatible metrics data source and Alertmanager alert visualization. The service-managed policy grants aps:QueryMetrics, GetLabels and GetSeries. Together they form the EKS observability solutions.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/amazon-prometheus-data-source.html"
+      },
+      {
+        "namespace": "athena",
+        "relationship": "Built-in data source. The AmazonGrafanaAthenaAccess policy allows queries on workgroups tagged GrafanaDataSource.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/AWS-Athena.html"
+      },
+      {
+        "namespace": "redshift",
+        "relationship": "Built-in data source. AmazonGrafanaRedshiftAccess allows redshift:DescribeClusters and redshift:GetClusterCredentials for the redshift_data_api_user database user.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/AWS-Redshift.html"
+      },
+      {
+        "namespace": "redshift-data",
+        "relationship": "The Redshift data source runs queries through the Redshift Data API (ExecuteStatement, GetStatementResult) on clusters tagged GrafanaDataSource.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/security-iam-awsmanpol.html"
+      },
+      {
+        "namespace": "secrets-manager",
+        "relationship": "The Redshift data source reads secrets tagged RedshiftQueryOwner. The AmazonManagedGrafana service-linked role can create Secrets Manager secrets in customer accounts.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/using-service-linked-roles.html"
+      },
+      {
+        "namespace": "glue",
+        "relationship": "The Athena data source reads the AWS Glue Data Catalog (glue:GetDatabase, GetTable, GetPartitions) through the AmazonGrafanaAthenaAccess policy.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/security-iam-awsmanpol.html"
+      },
+      {
+        "namespace": "s3",
+        "relationship": "Athena query results are read from and written to S3 buckets prefixed grafana-athena-query-results-. CloudTrail trails deliver Amazon Managed Grafana audit logs to S3.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/security-iam-awsmanpol.html"
+      },
+      {
+        "namespace": "sns",
+        "relationship": "Alert notification channel. The service-managed policy allows sns:Publish to topics in the account whose names start with 'grafana'.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/AMG-manage-permissions.html"
+      },
+      {
+        "namespace": "iam",
+        "relationship": "Covers the workspace IAM role (workspaceRoleArn) trusted by grafana.amazonaws.com, service-managed roles (AmazonGrafanaServiceRole, OrgMemberRole, OrgAdminRole), the AmazonManagedGrafana service-linked role, the AWS managed policies, and the iam:PassRole requirement.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/security_iam_service-with-iam.html"
+      },
+      {
+        "namespace": "sts",
+        "relationship": "Data sources use sts:AssumeRole for cross-account access (Assume Role ARN, optional External ID). In organization mode the org admin role assumes AmazonGrafanaOrgMemberRole in member accounts.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/AMG-manage-permissions.html"
+      },
+      {
+        "namespace": "sso",
+        "relationship": "AWS IAM Identity Center is one of the two user authentication providers. The service registers a managed IAM Identity Center application for each workspace and can enable IAM Identity Center automatically.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/authentication-in-AMG-SSO.html"
+      },
+      {
+        "namespace": "identitystore",
+        "relationship": "Users and groups in the IAM Identity Center directory are looked up (sso-directory:DescribeUser/DescribeGroup) and given workspace access and Admin/Editor/Viewer roles.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/security-iam-awsmanpol.html"
+      },
+      {
+        "namespace": "organizations",
+        "relationship": "Required for IAM Identity Center authentication. The ORGANIZATION account access type gives a workspace data source access across organizational units, using delegated administrator or management accounts.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/AMG-and-Organizations.html"
+      },
+      {
+        "namespace": "cloudformation",
+        "relationship": "CloudFormation StackSets deploy IAM roles across organization accounts in service-managed organization mode. Workspaces can be provisioned as code with the AWS::Grafana::Workspace resource type.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/creating-resources-with-cloudformation.html"
+      },
+      {
+        "namespace": "kms",
+        "relationship": "Workspace data is encrypted at rest with AWS owned keys or an optional symmetric customer managed key, accessed through KMS grants with the encryption context aws:grafana:workspace-id.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/AMG-encryption-at-rest.html"
+      },
+      {
+        "namespace": "ec2",
+        "relationship": "Covers the outbound VPC configuration (subnets, security groups, service-managed ENIs), managed prefix lists and interface VPC endpoints (PrivateLink) for inbound network access control, and EC2 describe calls used by the CloudWatch data source.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/AMG-configure-vpc.html"
+      },
+      {
+        "namespace": "cloudtrail",
+        "relationship": "Logs all Amazon Managed Grafana control-plane API calls, data-changing Grafana HTTP API calls, and workspace sign-ins, along with the KMS calls the service makes for CMK-encrypted workspaces.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/logging-using-cloudtrail.html"
+      },
+      {
+        "namespace": "rds",
+        "relationship": "Amazon Managed Grafana stores workspace data in Amazon RDS and creates child KMS grants through RDS for CMK-encrypted workspaces.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/AMG-encryption-at-rest.html"
+      },
+      {
+        "namespace": "eks",
+        "relationship": "Observability solutions monitor Amazon EKS infrastructure and JVM/Kafka workloads running in EKS, using Amazon Managed Service for Prometheus with Grafana dashboards.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/AMG_solutions.html"
+      },
+      {
+        "namespace": "resource-groups-tagging-api",
+        "relationship": "The CloudWatch data source uses tag:GetResources to filter metric queries by resource tags (AmazonGrafanaCloudWatchAccess).",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/security-iam-awsmanpol.html"
+      },
+      {
+        "namespace": "route53resolver",
+        "relationship": "May be needed for DNS resolution across multiple gateways when a workspace connects to a VPC that has several gateways to other networks.",
+        "reference": "https://docs.aws.amazon.com/grafana/latest/userguide/AMG-configure-vpc.html"
+      }
+    ],
+    "serviceModelUrl": "https://github.com/aws/api-models-aws/blob/3d89dd029ebd13b775ab5d22e5075399f20b35e4/models/grafana/service/2020-08-18/grafana-2020-08-18.json"
+  },
+  "operations": [
+    {
+      "id": "17d65c6e-0e34-5316-8bfc-9f30cba3db3a",
+      "name": "AssociateLicense",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "d43c2c90-d09a-50e0-acef-5213a04ec28f",
+      "name": "CreateWorkspace",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "96bd74f7-30ab-5c2c-b133-a4de3042ccab",
+      "name": "CreateWorkspaceApiKey",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "38f803a5-c2db-5ea2-a31d-17f9271fea18",
+      "name": "CreateWorkspaceServiceAccount",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "d6569420-1177-54b0-a7c7-6c6a4295b59d",
+      "name": "CreateWorkspaceServiceAccountToken",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "7e172a18-b581-5b61-bd59-03150ceac802",
+      "name": "DeleteWorkspace",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "840007d5-4811-5288-9934-757231413075",
+      "name": "DeleteWorkspaceApiKey",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "c90adc98-3833-56e4-984e-9f482a1e0b60",
+      "name": "DeleteWorkspaceServiceAccount",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "9bf034bc-d319-5564-9ad6-976e4d4d9c43",
+      "name": "DeleteWorkspaceServiceAccountToken",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "ef703be6-47ee-578e-bcbf-850d42883946",
+      "name": "DescribeWorkspace",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "0da25af6-687b-587c-bdfb-a2e900a8438f",
+      "name": "DescribeWorkspaceAuthentication",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "06a8ec95-5d45-5946-80c5-4f9241089ca7",
+      "name": "DescribeWorkspaceConfiguration",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "7c4ed9cb-e9a6-5e28-8d93-255e1f0ba690",
+      "name": "DisassociateLicense",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "6c27fb16-cce6-50cf-84cc-99f895e9b865",
+      "name": "ListPermissions",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "86c2d83f-72db-5667-9d66-0bbb568278aa",
+      "name": "ListTagsForResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "6a74b97c-f1db-5d0b-a1c9-172656b6e520",
+      "name": "ListVersions",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "c0ce3390-4e03-5fe4-9a5a-8780e1e29117",
+      "name": "ListWorkspaceServiceAccountTokens",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "ac1be75a-7b60-5045-95e1-47d6e56171da",
+      "name": "ListWorkspaceServiceAccounts",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "7188cca5-7cb9-5459-9621-a73ffa2679e3",
+      "name": "ListWorkspaces",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "3676a1a2-a45f-5a19-b9b6-c1a2596f89dd",
+      "name": "TagResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "296ec07b-804f-53f1-b847-a9021f1576bc",
+      "name": "UntagResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "edc55f85-787e-5452-99d5-5eeecbc62cd0",
+      "name": "UpdatePermissions",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "f58cd445-f6ec-53a2-9d06-3c3b454870a9",
+      "name": "UpdateWorkspace",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "ac4e8279-9725-53f0-a38f-cbd8a49b0d15",
+      "name": "UpdateWorkspaceAuthentication",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "e464e5fc-0cfb-524b-b21b-fff44e84fcc6",
+      "name": "UpdateWorkspaceConfiguration",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "7aa6615f-3461-5481-92f8-40a2faccf24c",
+      "name": "Workspace",
+      "entityCategory": "MONITORING",
+      "entitySubCategories": [
+        "SERVERLESS"
+      ],
+      "overview": "An Amazon Managed Grafana workspace is a logically isolated Grafana server that AWS provisions, scales, and maintains for you. Teams use it to query, correlate, visualize, and alert on operational metrics, logs, and traces from AWS and third-party sources. It helps teams monitor workloads without running their own Grafana infrastructure.\n\nUsers sign in through a SAML 2.0 identity provider or AWS IAM Identity Center and receive Admin, Editor, or Viewer roles. The workspace reads AWS data through an IAM role, managed by you or by the service, including data in other organization accounts.\n\nEach workspace has its own web endpoint, which you can restrict to approved IP ranges or VPC endpoints. You can also route outbound traffic through your own VPC to reach private data sources. Workspace content is encrypted at rest, optionally with a customer managed AWS KMS key chosen at creation.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:grafana:${Region}:${Account}:/workspaces/${ResourceId}"
+        ],
+        "cfnResourceTypes": [
+          "AWS::Grafana::Workspace"
+        ],
+        "configCiTypes": [
+          "AWS::Grafana::Workspace"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "17d65c6e-0e34-5316-8bfc-9f30cba3db3a"
+        },
+        {
+          "type": "OPERATION",
+          "id": "d43c2c90-d09a-50e0-acef-5213a04ec28f"
+        },
+        {
+          "type": "OPERATION",
+          "id": "96bd74f7-30ab-5c2c-b133-a4de3042ccab"
+        },
+        {
+          "type": "OPERATION",
+          "id": "7e172a18-b581-5b61-bd59-03150ceac802"
+        },
+        {
+          "type": "OPERATION",
+          "id": "840007d5-4811-5288-9934-757231413075"
+        },
+        {
+          "type": "OPERATION",
+          "id": "ef703be6-47ee-578e-bcbf-850d42883946"
+        },
+        {
+          "type": "OPERATION",
+          "id": "0da25af6-687b-587c-bdfb-a2e900a8438f"
+        },
+        {
+          "type": "OPERATION",
+          "id": "06a8ec95-5d45-5946-80c5-4f9241089ca7"
+        },
+        {
+          "type": "OPERATION",
+          "id": "7c4ed9cb-e9a6-5e28-8d93-255e1f0ba690"
+        },
+        {
+          "type": "OPERATION",
+          "id": "6c27fb16-cce6-50cf-84cc-99f895e9b865"
+        },
+        {
+          "type": "OPERATION",
+          "id": "86c2d83f-72db-5667-9d66-0bbb568278aa"
+        },
+        {
+          "type": "OPERATION",
+          "id": "6a74b97c-f1db-5d0b-a1c9-172656b6e520"
+        },
+        {
+          "type": "OPERATION",
+          "id": "7188cca5-7cb9-5459-9621-a73ffa2679e3"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3676a1a2-a45f-5a19-b9b6-c1a2596f89dd"
+        },
+        {
+          "type": "OPERATION",
+          "id": "296ec07b-804f-53f1-b847-a9021f1576bc"
+        },
+        {
+          "type": "OPERATION",
+          "id": "edc55f85-787e-5452-99d5-5eeecbc62cd0"
+        },
+        {
+          "type": "OPERATION",
+          "id": "f58cd445-f6ec-53a2-9d06-3c3b454870a9"
+        },
+        {
+          "type": "OPERATION",
+          "id": "ac4e8279-9725-53f0-a38f-cbd8a49b0d15"
+        },
+        {
+          "type": "OPERATION",
+          "id": "e464e5fc-0cfb-524b-b21b-fff44e84fcc6"
+        }
+      ]
+    },
+    {
+      "id": "51e4de1b-a88d-5f50-9d49-75699d76ffc4",
+      "name": "WorkspaceServiceAccount",
+      "entityCategory": "IDENTITY",
+      "entitySubCategories": [
+        "PRINCIPAL",
+        "CHILD_RESOURCE"
+      ],
+      "overview": "A workspace service account is a non-human identity inside an Amazon Managed Grafana workspace. It lets scripts, pipelines, and infrastructure-as-code tools work with Grafana without a person signing in.\n\nEach service account carries a Grafana role of Admin, Editor, or Viewer. That role determines what its access tokens can do, from viewing dashboards to provisioning content and managing data sources. Because it is not tied to an individual user, automation can continue to authenticate when people are removed from the workspace.\n\nAdministrators can create, review, disable, and remove service accounts as automation needs change. Removing a service account also revokes every token issued for it, which helps contain access quickly.",
+      "identifiers": {},
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "38f803a5-c2db-5ea2-a31d-17f9271fea18"
+        },
+        {
+          "type": "OPERATION",
+          "id": "c90adc98-3833-56e4-984e-9f482a1e0b60"
+        },
+        {
+          "type": "OPERATION",
+          "id": "ac1be75a-7b60-5045-95e1-47d6e56171da"
+        }
+      ]
+    },
+    {
+      "id": "fbbfa11a-fd44-5efa-985b-6de623eedace",
+      "name": "WorkspaceServiceAccountToken",
+      "entityCategory": "CRYPTOGRAPHIC_MATERIAL",
+      "entitySubCategories": [
+        "SECRET_OR_CREDENTIAL",
+        "CHILD_RESOURCE",
+        "EPHEMERAL"
+      ],
+      "overview": "A workspace service account token is a credential that lets applications call the Grafana HTTP API of an Amazon Managed Grafana workspace. It belongs to a service account and works in place of a password. Automation tools can then manage dashboards, folders, data sources, and alerts without a person signing in.\n\nThe token carries no permissions of its own. It inherits the role assigned to its service account, so choosing that role sets what the token can do. Several tokens can belong to one service account, which helps separate auditing per application and supports rotation.\n\nEvery token has a required expiration of up to 30 days. Its secret value is shown only once, at creation, and cannot be retrieved later. Deleting a token disables its key, so anything still using it can no longer authenticate. Expired tokens remain listed until they are deleted.",
+      "identifiers": {},
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "d6569420-1177-54b0-a7c7-6c6a4295b59d"
+        },
+        {
+          "type": "OPERATION",
+          "id": "9bf034bc-d319-5564-9ad6-976e4d4d9c43"
+        },
+        {
+          "type": "OPERATION",
+          "id": "c0ce3390-4e03-5fe4-9a5a-8780e1e29117"
+        }
+      ]
+    }
+  ],
+  "mitigations": [
+    {
+      "id": "ceef995f-6db3-5052-bc4a-e9686b4cac84",
+      "alias": "Mitigation.GRAFANA.1",
+      "statement": "Amazon Managed Grafana service API calls on a governed VPC network should only be made against trusted resources",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Managed Grafana API calls from your VPCs can target workspaces in another account. Restricting those calls to resources owned by your organization or by AWS services acting on your behalf enforces the resource perimeter on your network.",
+          "mitigationGoalId": "1953369d-27e3-42eb-aa78-cad921548bba"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "1953369d-27e3-42eb-aa78-cad921548bba"
+        },
+        {
+          "type": "THREAT",
+          "id": "57f45aeb-f9d9-54fc-8364-7e4b6162a01d"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "6f3aa254-e30a-58d6-839f-2f357e71814d"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-03T10:54:10Z"
+    },
+    {
+      "id": "44dbdf79-9f25-5888-a669-25b7f30192f9",
+      "alias": "Mitigation.GRAFANA.2",
+      "statement": "Amazon Managed Grafana service API calls on a governed VPC network should only be made by trusted identities",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Managed Grafana API calls from your VPCs can be made by identities outside your organization. Restricting those calls to principals in your organization and AWS services acting on your behalf enforces the identity perimeter on your network.",
+          "mitigationGoalId": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        },
+        {
+          "type": "THREAT",
+          "id": "0b937bb9-fd1d-539c-a5c1-e6208551a8af"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "4cce29a0-17fc-5447-8d28-d49287fd13e2"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-03T10:54:10Z"
+    },
+    {
+      "id": "88ae2741-beb5-5643-92b1-b2ef0d273d07",
+      "alias": "Mitigation.GRAFANA.Workspace.1",
+      "statement": "An Amazon Managed Grafana workspace IAM role should be assumed only by Amazon Managed Grafana acting on behalf of trusted resources",
+      "configurationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceRoleArn"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "UpdateWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceRoleArn"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "DescribeWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "The `$.workspaceRoleArn` request parameter sets your Amazon Managed Grafana workspace IAM role, and that role's trust policy specifies which principals can assume it. Allowing only Amazon Managed Grafana, acting on behalf of trusted resources, to assume the role helps prevent an unintended principal from assuming it.",
+          "mitigationGoalId": "0e0e75b9-d67f-4098-b80b-08e8d05399fb"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "0e0e75b9-d67f-4098-b80b-08e8d05399fb"
+        },
+        {
+          "type": "THREAT",
+          "id": "c3e13ba4-87d2-5fcb-9e7d-d067b76eb18b"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "096cff7f-4ba9-582a-b543-b6b139d68a30"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "8fcf4d2c-37e8-5586-be91-71f3ba0e4f81"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "ad89ebc1-fd7c-5d32-aced-425e0dc1daeb"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "b354d7d2-fc8e-5b78-9797-2b8fcefd0770"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-03T10:54:12Z"
+    },
+    {
+      "id": "b944b155-8eb2-51fa-a746-39f6314096f2",
+      "alias": "Mitigation.GRAFANA.Workspace.2",
+      "statement": "An Amazon Managed Grafana workspace's network interfaces should be placed only in private subnets",
+      "configurationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.ipAddressType"
+            },
+            {
+              "path": "$.vpcConfiguration.subnetIds[*]"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "UpdateWorkspace",
+          "paths": [
+            {
+              "path": "$.ipAddressType"
+            },
+            {
+              "path": "$.vpcConfiguration.subnetIds[*]"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "DescribeWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "You choose the subnets for your workspace through the `$.vpcConfiguration.subnetIds[*]` setting of its outbound VPC connection, and each subnet holds an elastic network interface for traffic to data sources and notification channels. Private subnet placement helps prevent direct internet routing to your workspace's network interfaces, reducing their network exposure.",
+          "mitigationGoalId": "24c9a5be-64be-4403-aefb-b6decc3dfde7"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "24c9a5be-64be-4403-aefb-b6decc3dfde7"
+        },
+        {
+          "type": "THREAT",
+          "id": "72cf5aa7-9c7b-5b0b-b6f4-e25a4b5343af"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "03ab9aa1-6002-504d-8f60-ae2198e84ada"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "7eef452a-adbe-5a5b-be7c-192c9264c14d"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "6f7e9aa8-cabb-57b0-9caa-02d903768ce7",
+      "alias": "Mitigation.GRAFANA.Workspace.3",
+      "statement": "An Amazon Managed Grafana workspace should be in an Amazon VPC",
+      "configurationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.vpcConfiguration.securityGroupIds[*]"
+            },
+            {
+              "path": "$.vpcConfiguration.subnetIds[*]"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "UpdateWorkspace",
+          "paths": [
+            {
+              "path": "$.removeVpcConfiguration"
+            },
+            {
+              "path": "$.vpcConfiguration.securityGroupIds[*]"
+            },
+            {
+              "path": "$.vpcConfiguration.subnetIds[*]"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "DescribeWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "An outbound VPC connection places elastic network interfaces for your workspace in the `$.vpcConfiguration.subnetIds[*]` subnets and associates them with the `$.vpcConfiguration.securityGroupIds[*]` security groups, and without one your workspace's traffic to data sources and notification channels does not pass through your VPC. Placing an Amazon Managed Grafana workspace in a VPC is optional and enables network-level isolation and access controls.",
+          "mitigationGoalId": "497ad648-25fd-4223-b55d-982891d4d7d3"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "497ad648-25fd-4223-b55d-982891d4d7d3"
+        },
+        {
+          "type": "THREAT",
+          "id": "5c7cb200-3808-5a95-a697-8ab221255d9f"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "7cccd6c9-cafb-5440-ac68-90def6a38c75"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "8746c4f4-3286-5d58-b231-06300c57b9c4"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "acf4e0c6-4113-5421-8b9f-e4876dbd91cc",
+      "alias": "Mitigation.GRAFANA.Workspace.4",
+      "statement": "An Amazon Managed Grafana workspace should be encrypted with an AWS KMS customer managed key",
+      "configurationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.kmsKeyId"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "DescribeWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "An Amazon Managed Grafana workspace encrypts its dashboard and alert configurations, dashboard snapshots, and IAM Identity Center user list at rest. You can choose a customer managed key instead of the default AWS owned key only at creation, through the `$.kmsKeyId` request parameter of `CreateWorkspace`. A customer managed key helps you gain control over its lifecycle, audit its use, and make that data unavailable by disabling the key.",
+          "mitigationGoalId": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        },
+        {
+          "type": "THREAT",
+          "id": "04ec20a5-aad6-5cda-8fe7-81955f223149"
+        },
+        {
+          "type": "THREAT",
+          "id": "8924c53a-5699-5312-8d32-dbd29b4d6e2a"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "b69bcabc-5c6b-5dba-a3b0-5203f60ecdf4"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "5399ae9e-4d56-5579-ba9c-647aa1412b62",
+      "alias": "Mitigation.GRAFANA.Workspace.5",
+      "statement": "An Amazon Managed Grafana workspace should use AWS IAM Identity Center authentication integrated with AWS IAM",
+      "configurationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.authenticationProviders[*]"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "UpdateWorkspaceAuthentication",
+          "paths": [
+            {
+              "path": "$.authenticationProviders[*]"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "DescribeWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "DescribeWorkspaceAuthentication",
+          "paths": [
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your Amazon Managed Grafana workspace can use a SAML 2.0 identity provider to authenticate the users who sign in to its Grafana console. Amazon Managed Grafana also supports AWS IAM Identity Center authentication for those Grafana console users.",
+          "mitigationGoalId": "4d8aef1c-bb5c-4600-be50-196372a26a4f"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "4d8aef1c-bb5c-4600-be50-196372a26a4f"
+        },
+        {
+          "type": "THREAT",
+          "id": "eae4d348-bda4-5de6-9f39-1e693299d3e3"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "8986dd17-4057-5bf7-a47a-cf41bfd411ce"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "dfa23860-b62a-586a-9db2-b23f6c120f2a"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "247e3daa-f709-5ac1-981a-025007bfd843",
+      "alias": "Mitigation.GRAFANA.Workspace.6",
+      "statement": "An Amazon Managed Grafana workspace that uses SAML or IAM Identity Center to authenticate principals should be configured only with trusted identity providers",
+      "configurationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.authenticationProviders[*]"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "UpdateWorkspaceAuthentication",
+          "paths": [
+            {
+              "path": "$.authenticationProviders[*]"
+            },
+            {
+              "path": "$.samlConfiguration.idpMetadata.url"
+            },
+            {
+              "path": "$.samlConfiguration.idpMetadata.xml"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "DescribeWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "DescribeWorkspaceAuthentication",
+          "paths": [
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "An Amazon Managed Grafana workspace signs your users in to its Grafana console through SAML, IAM Identity Center or both, as the `$.authenticationProviders[*]` request parameter selects, with the SAML identity provider designated by its IdP metadata. Configuring only trusted identity providers helps prevent an untrusted identity provider from being used to gain unintended access.",
+          "mitigationGoalId": "8e2223fc-1814-4093-b144-806c0cf95da7"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "8e2223fc-1814-4093-b144-806c0cf95da7"
+        },
+        {
+          "type": "THREAT",
+          "id": "1927d825-b27f-559a-a296-951fb0f90100"
+        },
+        {
+          "type": "THREAT",
+          "id": "eae4d348-bda4-5de6-9f39-1e693299d3e3"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "1702d6d3-8374-5532-8f93-2cf718fb49d4"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "e7d76fc5-bb64-54f1-95cd-f0269fa41ceb"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "b3cc9128-12be-512d-9394-b9b45720d085",
+      "alias": "Mitigation.GRAFANA.Workspace.7",
+      "statement": "An Amazon Managed Grafana workspace should be tagged with information that describes the owner and purpose",
+      "configurationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.tags{key}"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "TagResource",
+          "paths": [
+            {
+              "path": "$.tags{key}"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "DescribeWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "ListTagsForResource",
+          "paths": [
+            {
+              "path": "$.resourceArn"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "ListWorkspaces",
+          "paths": [
+            {
+              "path": "$."
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "You can tag your Amazon Managed Grafana workspace at creation through the `$.tags{key}` key-to-value map on `CreateWorkspace`, or afterward by calling `TagResource`. Owner and purpose tags help track ownership and the business function each workspace supports.",
+          "mitigationGoalId": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        },
+        {
+          "type": "THREAT",
+          "id": "7e17d316-42b6-51b6-be99-f95dc8cc8ea1"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "65706bd7-6d4b-56f3-b3c8-b6c53da0d6f0"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "cfa01152-0fea-55e0-8186-13e7b64949a1"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "dd92967c-1c7f-588b-9c16-04ed7c2adee9"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-18T09:43:11Z"
+    },
+    {
+      "id": "b5bd50c9-e55e-5e97-abca-1d9c9b17f555",
+      "alias": "Mitigation.GRAFANA.Workspace.8",
+      "statement": "An Amazon Managed Grafana workspace should be associated only with security groups whose inbound and outbound rules restrict traffic to only the required sources, destinations, protocols, and ports",
+      "configurationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.vpcConfiguration.securityGroupIds[*]"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "UpdateWorkspace",
+          "paths": [
+            {
+              "path": "$.vpcConfiguration.securityGroupIds[*]"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "grafana",
+          "operation": "DescribeWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "With an outbound VPC connection, you can use `$.vpcConfiguration.securityGroupIds[*]` to associate your workspace with security groups that govern its network interfaces in your private subnets. Restricting the inbound and outbound rules to the required sources, destinations, protocols, and ports helps reduce the network exposure of your workspace's network interfaces.",
+          "mitigationGoalId": "d65d7ed8-be3b-43dc-8d1c-ea91fd79b3ab"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "d65d7ed8-be3b-43dc-8d1c-ea91fd79b3ab"
+        },
+        {
+          "type": "THREAT",
+          "id": "f84004a8-3742-5caa-9af0-7c54dfe68d1e"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "52abe72d-d654-5cce-a90f-e5cc4cb8b40d"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "e29255b7-7b64-51d4-aceb-109d8fa71eab"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "e62b4687-d8f2-5aec-8132-32bf50386467"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    }
+  ],
+  "threats": [
+    {
+      "id": "0b937bb9-fd1d-539c-a5c1-e6208551a8af",
+      "alias": "Threat.GRAFANA.1",
+      "source": "Untrusted IAM principal",
+      "prerequisites": "operating from a governed VPC network",
+      "threatAction": "can use the governed VPC network to make Amazon Managed Grafana service API calls",
+      "requestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspaceServiceAccountToken",
+          "paths": [
+            {
+              "path": "$.serviceAccountId"
+            },
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "DescribeWorkspaceConfiguration",
+          "paths": [
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "UpdateWorkspaceConfiguration",
+          "paths": [
+            {
+              "path": "$.configuration"
+            },
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Managed Grafana is reachable from your VPC through an interface VPC endpoint (powered by AWS PrivateLink), for workspace management API calls. An IAM principal from outside your organization can use that network path to make Amazon Managed Grafana API calls with its own credentials.",
+          "potentialThreatId": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "44dbdf79-9f25-5888-a669-25b7f30192f9"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-08T05:06:38Z"
+    },
+    {
+      "id": "57f45aeb-f9d9-54fc-8364-7e4b6162a01d",
+      "alias": "Threat.GRAFANA.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions on untrusted Amazon Managed Grafana resources",
+      "threatAction": "can interact with those untrusted resources from a governed VPC network",
+      "requestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspaceServiceAccountToken",
+          "paths": [
+            {
+              "path": "$.serviceAccountId"
+            },
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "UpdateWorkspaceConfiguration",
+          "paths": [
+            {
+              "path": "$.configuration"
+            },
+            {
+              "path": "$.workspaceId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Managed Grafana API calls from your VPCs can target workspaces in another account. From your network, an IAM principal with permissions on such a workspace can create a service account token for the workspace's Grafana HTTP API.",
+          "potentialThreatId": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "ceef995f-6db3-5052-bc4a-e9686b4cac84"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1537",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-14T17:07:33Z"
+    },
+    {
+      "id": "5c7cb200-3808-5a95-a697-8ab221255d9f",
+      "alias": "Threat.GRAFANA.Workspace.1",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create or modify an Amazon Managed Grafana workspace that is not attached to a VPC",
+      "threatAction": "can use the workspace to send and receive traffic outside the network controls a VPC would enforce",
+      "requestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$."
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "UpdateWorkspace",
+          "paths": [
+            {
+              "path": "$.removeVpcConfiguration"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your Amazon Managed Grafana workspace does not run in your VPCs when it is created without an outbound VPC connection or detached with `$.removeVpcConfiguration`. An IAM principal with create or modify permissions can then use it to send and receive traffic outside the network controls a VPC would enforce, reaching internet hosts configured in its data sources and notification channels.",
+          "potentialThreatId": "1457e8e1-1e3c-4d9d-a1f3-c5ea9dc6ba00"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "1457e8e1-1e3c-4d9d-a1f3-c5ea9dc6ba00"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "934cb5b4-2bec-491d-9803-48717ca53bd4"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "6f7e9aa8-cabb-57b0-9caa-02d903768ce7"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1562.007",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1567.004",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-08T20:52:39Z"
+    },
+    {
+      "id": "8924c53a-5699-5312-8d32-dbd29b4d6e2a",
+      "alias": "Threat.GRAFANA.Workspace.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create an Amazon Managed Grafana workspace",
+      "threatAction": "can encrypt the workspace data, including dashboard and alert configurations, dashboard snapshots, and the IAM Identity Center user list, with key material outside the AWS account owner's control",
+      "requestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.kmsKeyId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to create your Amazon Managed Grafana workspace chooses the KMS key that encrypts the workspace data by setting `$.kmsKeyId`. If that key material sits outside your control, its holder can later revoke or delete it and leave that data in a `FAILED` workspace and unreadable.",
+          "potentialThreatId": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "e7b9c2f4-8d6a-4e3f-9b5c-1a7d8e4f9c2b"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "c6f8e2b4-7d9a-4f3c-8e5b-2a7d9c1e4f6a"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "acf4e0c6-4113-5421-8b9f-e4876dbd91cc"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1486",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "7e17d316-42b6-51b6-be99-f95dc8cc8ea1",
+      "alias": "Threat.GRAFANA.Workspace.3",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create or modify an Amazon Managed Grafana workspace",
+      "threatAction": "can configure the workspace without required tagging information",
+      "requestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.tags{key}"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "UntagResource",
+          "paths": [
+            {
+              "path": "$.tagKeys[*]"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal with permissions to create or modify an Amazon Managed Grafana workspace can omit the required tags, or remove them through `UntagResource`. A workspace left without those tags still holds your data source configurations and may fall outside ownership attribution, cost allocation, and compliance inventory.",
+          "potentialThreatId": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b3cc9128-12be-512d-9394-b9b45720d085"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-18T09:43:11Z"
+    },
+    {
+      "id": "eae4d348-bda4-5de6-9f39-1e693299d3e3",
+      "alias": "Threat.GRAFANA.Workspace.4",
+      "source": "Threat actor",
+      "prerequisites": "with knowledge of a flawed Amazon Managed Grafana workspace SAML configuration",
+      "threatAction": "can take advantage of the flawed workspace SAML configuration to gain unauthorized access to the workspace and its data sources",
+      "protocols": [
+        "HTTPS"
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your Amazon Managed Grafana workspace SAML configuration admits users from the identity provider it trusts and maps their assertion attributes to Grafana roles. A defect in that configuration can let a threat actor gain unauthorized access to the workspace and its data sources.",
+          "potentialThreatId": "2780ceca-53ca-4264-a33b-7eaecf08863b"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "2780ceca-53ca-4264-a33b-7eaecf08863b"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "9a471928-c496-40c4-a2ff-747fa68de3fe"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "ad5e4ee7-4af3-457e-9e55-3d14bf27819e"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "247e3daa-f709-5ac1-981a-025007bfd843"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "5399ae9e-4d56-5579-ba9c-647aa1412b62"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1078.004",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "04ec20a5-aad6-5cda-8fe7-81955f223149",
+      "alias": "Threat.GRAFANA.Workspace.5",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create an Amazon Managed Grafana workspace",
+      "threatAction": "can encrypt its workspace data with an AWS owned KMS key, limiting your ability to govern the key's policy and lifecycle and to audit key usage through CloudTrail",
+      "requestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.kmsKeyId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to create your Amazon Managed Grafana workspace chooses whether the AWS owned key protects its workspace data at rest. You cannot govern that key's policy or lifecycle, and the service's use of it produces no CloudTrail events in your account.",
+          "potentialThreatId": "29023478-af56-4003-b329-679ec57b7890"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "29023478-af56-4003-b329-679ec57b7890"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "acf4e0c6-4113-5421-8b9f-e4876dbd91cc"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "1927d825-b27f-559a-a296-951fb0f90100",
+      "alias": "Threat.GRAFANA.Workspace.6",
+      "source": "Threat actor",
+      "prerequisites": "with knowledge of a vulnerable SAML 2.0 identity provider named in the SAML configuration of an Amazon Managed Grafana workspace, or of a vulnerable external identity provider configured as the identity source of the AWS IAM Identity Center instance that the workspace uses",
+      "threatAction": "can gain federated access to the workspace and the data sources behind it",
+      "protocols": [
+        "SAML 2.0"
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An Amazon Managed Grafana workspace delegates authentication for its Grafana console to the authentication providers you select: a SAML 2.0 identity provider named in your SAML configuration, AWS IAM Identity Center, or both. If that identity provider or the external identity provider you connect to IAM Identity Center is vulnerable, a threat actor presenting a forged or replayed SAML assertion can gain federated access to the workspace and the data sources behind it.",
+          "potentialThreatId": "8ec97f4a-e477-4873-842b-ec8f356c9c05"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "8ec97f4a-e477-4873-842b-ec8f356c9c05"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "9a471928-c496-40c4-a2ff-747fa68de3fe"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "247e3daa-f709-5ac1-981a-025007bfd843"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1190",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "c3e13ba4-87d2-5fcb-9e7d-d067b76eb18b",
+      "alias": "Threat.GRAFANA.Workspace.7",
+      "source": "Untrusted IAM principal",
+      "prerequisites": "that has been granted access to my Amazon Managed Grafana workspace IAM role through its trust policy",
+      "threatAction": "can assume my IAM role and act with its permissions",
+      "requestParameters": [
+        {
+          "service": "grafana",
+          "operation": "CreateWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceRoleArn"
+            }
+          ]
+        },
+        {
+          "service": "grafana",
+          "operation": "UpdateWorkspace",
+          "paths": [
+            {
+              "path": "$.workspaceRoleArn"
+            }
+          ]
+        },
+        {
+          "service": "sts",
+          "operation": "AssumeRole",
+          "paths": [
+            {
+              "path": "$.RoleArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your Amazon Managed Grafana workspace designates an IAM role for AWS data sources and notification channels through `$.workspaceRoleArn`, and you author its trust policy. That trust policy can allow identities outside your organization to assume the role and act with its permissions, such as reading your metrics and logs.",
+          "potentialThreatId": "9dc4f10a-c396-462f-ae45-23e804ea2bd2"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "9dc4f10a-c396-462f-ae45-23e804ea2bd2"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "9a471928-c496-40c4-a2ff-747fa68de3fe"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "88ae2741-beb5-5643-92b1-b2ef0d273d07"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1078.004",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1213.006",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "f84004a8-3742-5caa-9af0-7c54dfe68d1e",
+      "alias": "Threat.GRAFANA.Workspace.8",
+      "source": "Threat actor",
+      "prerequisites": "with control of an Amazon Managed Grafana workspace configured with overly permissive outbound security group rules",
+      "threatAction": "can use the workspace to interact with ungoverned network destinations",
+      "protocols": [
+        "HTTPS",
+        "HTTP"
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "The outbound rules of the security groups you associate with your Amazon Managed Grafana workspace govern the connections it starts from network interfaces in your subnets. Where those rules permit an unrestricted destination range, a threat actor controlling the workspace can use it to interact with ungoverned network destinations.",
+          "potentialThreatId": "e1277a0c-00f6-479e-a30b-ab934f9db7d3"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "e1277a0c-00f6-479e-a30b-ab934f9db7d3"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b5bd50c9-e55e-5e97-abca-1d9c9b17f555"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1567.004",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "72cf5aa7-9c7b-5b0b-b6f4-e25a4b5343af",
+      "alias": "Threat.GRAFANA.Workspace.9",
+      "source": "Threat actor",
+      "prerequisites": "who can control the outbound connections of an Amazon Managed Grafana workspace that is attached to a subnet with a route to an internet gateway",
+      "threatAction": "can send the workspace's outbound traffic directly to the public internet instead of through a governed network egress path",
+      "protocols": [
+        "HTTPS",
+        "HTTP"
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "With an outbound VPC connection, your Amazon Managed Grafana workspace sends its outbound traffic through network interfaces in the subnets you specify. Where those subnets route to an internet gateway, the workspace's outbound connections can reach the public internet directly when those interfaces have a public IP address.",
+          "potentialThreatId": "ee6e01c1-e379-4940-8452-63714e02a4d9"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "ee6e01c1-e379-4940-8452-63714e02a4d9"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b944b155-8eb2-51fa-a746-39f6314096f2"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1567.004",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-08T05:00:26Z"
+    }
+  ],
+  "implementations": [
+    {
+      "id": "6f3aa254-e30a-58d6-839f-2f357e71814d",
+      "alias": "Implementation.GRAFANA.1",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:ResourceOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:ResourceAccount"
+                    },
+                    {
+                      "key": "aws:ResourceOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends using your VPC endpoint policy to govern Amazon Managed Grafana API calls made through the endpoint with the `aws:ResourceOrgID` condition key. As a result, calls to Amazon Managed Grafana resources outside your organization are restricted, while AWS services acting on your behalf (`aws:PrincipalIsAWSService`) remain exempt. It does not govern requests sent through grafana-workspace VPC endpoints, which carry traffic to workspace URLs and do not support endpoint policies.",
+          "mitigationId": "ceef995f-6db3-5052-bc4a-e9686b4cac84"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted resources, use the `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, or `aws:ResourceAccount` condition keys. These scope access to resources that belong to a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-resource",
+              "title": "Establishing a resource perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/default_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: default data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "ceef995f-6db3-5052-bc4a-e9686b4cac84"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-08T05:06:38Z"
+    },
+    {
+      "id": "4cce29a0-17fc-5447-8d28-d49287fd13e2",
+      "alias": "Implementation.GRAFANA.2",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:PrincipalAccount"
+                    },
+                    {
+                      "key": "aws:PrincipalOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends governing Amazon Managed Grafana API calls with the `aws:PrincipalOrgID` condition key in your VPC endpoint policy, while exempting AWS services acting on your behalf (`aws:PrincipalIsAWSService`). As a result, identities outside your organization are restricted from making Amazon Managed Grafana API calls through your network. It does not govern requests sent through grafana-workspace VPC endpoints, which carry traffic to workspace URLs and do not support endpoint policies.",
+          "mitigationId": "44dbdf79-9f25-5888-a669-25b7f30192f9"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted identities, use the `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, or `aws:PrincipalAccount` condition keys. These scope access to IAM principals within a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/default_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: default data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "44dbdf79-9f25-5888-a669-25b7f30192f9"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-08T05:06:38Z"
+    },
+    {
+      "id": "096cff7f-4ba9-582a-b543-b6b139d68a30",
+      "alias": "Implementation.GRAFANA.Workspace.1",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::Grafana::Workspace",
+              "properties": [
+                {
+                  "path": "$.RoleArn"
+                }
+              ]
+            }
+          ],
+          "governedApiOperations": [
+            {
+              "service": "iam",
+              "operation": "GetRole",
+              "requestParameters": [
+                {
+                  "path": "$.RoleName"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.Role.AssumeRolePolicyDocument"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoPublicAccess",
+              "requestParameters": [
+                {
+                  "path": "$.policyDocument"
+                },
+                {
+                  "path": "$.resourceType",
+                  "expectedValue": "AWS::IAM::AssumeRolePolicyDocument"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result",
+                  "expectedValue": "PASS"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoNewAccess",
+              "requestParameters": [
+                {
+                  "path": "$.newPolicyDocument"
+                },
+                {
+                  "path": "$.existingPolicyDocument"
+                },
+                {
+                  "path": "$.policyType",
+                  "expectedValue": "RESOURCE_POLICY"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result",
+                  "expectedValue": "PASS"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoNewAccess",
+              "requestParameters": [
+                {
+                  "path": "$.newPolicyDocument"
+                },
+                {
+                  "path": "$.existingPolicyDocument"
+                },
+                {
+                  "path": "$.policyType",
+                  "expectedValue": "RESOURCE_POLICY"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result",
+                  "expectedValue": "PASS"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating the trust policy of `$.RoleArn`, your workspace IAM role, including source conditions on service principals, before provisioning. This helps prevent the workspace from being provisioned when that trust policy can grant public access, or role assumption beyond the reference policies you maintain.",
+          "mitigationId": "88ae2741-beb5-5643-92b1-b2ef0d273d07"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "This implementation recommends using IAM Access Analyzer custom policy checks. Custom policy checks (`CheckNoPublicAccess`, `CheckNoNewAccess`) use automated reasoning to provide a higher level of assurance. They provably verify that a policy does not grant public access or grant new access beyond a reference policy you maintain. The first reference policy for `CheckNoNewAccess` allowlists the principals this role's trust policy may grant assumption to. The check fails when the trust policy grants role assumption beyond that allowlist. Example reference policies for role trust policies are available in the IAM Access Analyzer custom policy checks samples repository. The second reference policy for `CheckNoNewAccess` encodes the source conditions you accept when the service principal assumes the role: one role-assumption statement per accepted combination of the `aws:SourceArn`, `aws:SourceAccount`, `aws:SourceOrgID`, or `aws:SourceOrgPaths` condition keys, with placeholders for your account, organization, and resource values. The check fails when the trust policy grants role assumption that no statement of the reference allows, including grants that omit the condition keys or weaken them with `IfExists`.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-custom-policy-checks.html",
+              "title": "IAM Access Analyzer custom policy checks"
+            },
+            {
+              "href": "https://github.com/aws-samples/iam-access-analyzer-custom-policy-check-samples",
+              "title": "IAM Access Analyzer custom policy checks samples"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "88ae2741-beb5-5643-92b1-b2ef0d273d07"
+        }
+      ],
+      "createTime": "2026-12-03T10:54:12Z",
+      "lastUpdateTime": "2026-12-03T10:54:12Z"
+    },
+    {
+      "id": "b354d7d2-fc8e-5b78-9797-2b8fcefd0770",
+      "alias": "Implementation.GRAFANA.Workspace.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "grafana",
+              "operation": "ListWorkspaces",
+              "requestParameters": [
+                {
+                  "path": "$.nextToken"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspaces[*].id"
+                },
+                {
+                  "path": "$.nextToken"
+                }
+              ]
+            },
+            {
+              "service": "grafana",
+              "operation": "DescribeWorkspace",
+              "requestParameters": [
+                {
+                  "path": "$.workspaceId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspace.workspaceRoleArn"
+                }
+              ]
+            },
+            {
+              "service": "iam",
+              "operation": "GetRole",
+              "requestParameters": [
+                {
+                  "path": "$.RoleName"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.Role.AssumeRolePolicyDocument"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoPublicAccess",
+              "requestParameters": [
+                {
+                  "path": "$.policyDocument"
+                },
+                {
+                  "path": "$.resourceType",
+                  "expectedValue": "AWS::IAM::AssumeRolePolicyDocument"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoNewAccess",
+              "requestParameters": [
+                {
+                  "path": "$.newPolicyDocument"
+                },
+                {
+                  "path": "$.existingPolicyDocument"
+                },
+                {
+                  "path": "$.policyType",
+                  "expectedValue": "RESOURCE_POLICY"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result"
+                }
+              ]
+            },
+            {
+              "service": "accessanalyzer",
+              "operation": "CheckNoNewAccess",
+              "requestParameters": [
+                {
+                  "path": "$.newPolicyDocument"
+                },
+                {
+                  "path": "$.existingPolicyDocument"
+                },
+                {
+                  "path": "$.policyType",
+                  "expectedValue": "RESOURCE_POLICY"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.result"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.workspace.workspaceRoleArn`, your workspace IAM role, then evaluating `$.Role.AssumeRolePolicyDocument`, that role's trust policy, with IAM Access Analyzer. Flagging trust policies that allow public role assumption, or assumption beyond your reference policies, helps you detect overly permissive role assumption.",
+          "mitigationId": "88ae2741-beb5-5643-92b1-b2ef0d273d07"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "This implementation recommends using IAM Access Analyzer custom policy checks. Custom policy checks (`CheckNoPublicAccess`, `CheckNoNewAccess`) use automated reasoning to provide a higher level of assurance. They provably verify that a policy does not grant public access or grant new access beyond a reference policy you maintain. The first reference policy for `CheckNoNewAccess` allowlists the principals this role's trust policy may grant assumption to. The check fails when the trust policy grants role assumption beyond that allowlist. Example reference policies for role trust policies are available in the IAM Access Analyzer custom policy checks samples repository. The second reference policy for `CheckNoNewAccess` encodes the source conditions you accept when the service principal assumes the role: one role-assumption statement per accepted combination of the `aws:SourceArn`, `aws:SourceAccount`, `aws:SourceOrgID`, or `aws:SourceOrgPaths` condition keys, with placeholders for your account, organization, and resource values. The check fails when the trust policy grants role assumption that no statement of the reference allows, including grants that omit the condition keys or weaken them with `IfExists`.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access-analyzer-custom-policy-checks.html",
+              "title": "IAM Access Analyzer custom policy checks"
+            },
+            {
+              "href": "https://github.com/aws-samples/iam-access-analyzer-custom-policy-check-samples",
+              "title": "IAM Access Analyzer custom policy checks samples"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "88ae2741-beb5-5643-92b1-b2ef0d273d07"
+        }
+      ],
+      "createTime": "2026-12-08T05:06:40Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "ad89ebc1-fd7c-5d32-aced-425e0dc1daeb",
+      "alias": "Implementation.GRAFANA.Workspace.3",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::IAM::Role::TRUST_POLICY",
+      "implementationGuide": {
+        "roleTrustPolicy": {
+          "governedIamPermissions": [
+            {
+              "principal": {
+                "service": "grafana.amazonaws.com"
+              },
+              "actions": [
+                {
+                  "action": "sts:AssumeRole"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:SourceAccount",
+                  "alternatives": [
+                    {
+                      "key": "aws:SourceOrgID"
+                    },
+                    {
+                      "key": "aws:SourceOrgPaths"
+                    }
+                  ]
+                },
+                {
+                  "key": "aws:SourceArn"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends a trust policy that restricts assumption of your Amazon Managed Grafana workspace IAM role, `$.workspaceRoleArn`, to the `grafana.amazonaws.com` service principal with the `aws:SourceArn` and `aws:SourceAccount` condition keys. These conditions help prevent Amazon Managed Grafana from assuming the role on behalf of workspaces outside the sources you specify.",
+          "mitigationId": "88ae2741-beb5-5643-92b1-b2ef0d273d07"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Confirm that IAM role trust policies grant access only to the AWS service principals you intend. Review the `Principal` element of each policy and verify it names only the service principals your workload requires. As a defense-in-depth measure, use the `aws:SourceOrgID`, `aws:SourceOrgPaths`, `aws:SourceAccount`, or `aws:SourceArn` condition keys. These scope access performed on behalf of resources within a particular organization, specific organizational units, a specific AWS account, or a particular resource, respectively. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "88ae2741-beb5-5643-92b1-b2ef0d273d07"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "8fcf4d2c-37e8-5586-be91-71f3ba0e4f81",
+      "alias": "Implementation.GRAFANA.Workspace.4",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::RESOURCE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "sts:AssumeRole"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                },
+                {
+                  "key": "aws:PrincipalOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:PrincipalAccount"
+                    },
+                    {
+                      "key": "aws:PrincipalOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "sts:AssumeRole"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                },
+                {
+                  "key": "aws:SourceAccount"
+                },
+                {
+                  "key": "aws:SourceOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:SourceOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `sts:AssumeRole` with the `aws:PrincipalOrgID` condition key in a resource control policy (RCP), while exempting AWS services acting on your behalf (`aws:PrincipalIsAWSService`) and scoping those service requests with `aws:SourceOrgID`. These conditions help prevent principals outside your organization from assuming your Amazon Managed Grafana workspace IAM role, `$.workspaceRoleArn`.",
+          "mitigationId": "88ae2741-beb5-5643-92b1-b2ef0d273d07"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted identities, use the `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, or `aws:PrincipalAccount` condition keys. These scope access to IAM principals within a particular organization, specific organizational units, or a specific AWS account, respectively. These keys do not contain your organization or account values for requests by AWS service principals, so apply them only when `aws:PrincipalIsAWSService` is `false`. As a defense-in-depth measure, use the `aws:SourceOrgID`, `aws:SourceOrgPaths`, `aws:SourceAccount`, or `aws:SourceArn` condition keys to restrict service access to your roles. These scope access performed on behalf of resources within a particular organization, specific organizational units, a specific AWS account, or a particular resource, respectively. Apply them only when `aws:PrincipalIsAWSService` is `true`. Also require that `aws:SourceAccount` is present in the request context, because not every service integration populates these keys. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/resource_control_policies/identity_perimeter_rcp.json",
+              "title": "RCP sample: identity perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "88ae2741-beb5-5643-92b1-b2ef0d273d07"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-03T10:54:12Z"
+    },
+    {
+      "id": "7eef452a-adbe-5a5b-be7c-192c9264c14d",
+      "alias": "Implementation.GRAFANA.Workspace.5",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::Grafana::Workspace",
+              "properties": [
+                {
+                  "path": "$.VpcConfiguration.SubnetIds[*]"
+                }
+              ]
+            }
+          ],
+          "governedApiOperations": [
+            {
+              "service": "ec2",
+              "operation": "DescribeSubnets",
+              "requestParameters": [
+                {
+                  "path": "$.SubnetId[*]"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.subnetSet[*].vpcId"
+                }
+              ]
+            },
+            {
+              "service": "ec2",
+              "operation": "DescribeRouteTables",
+              "requestParameters": [
+                {
+                  "path": "$.Filter"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].gatewayId",
+                  "expectedValue": "igw-*"
+                },
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].destinationCidrBlock",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].destinationIpv6CidrBlock",
+                  "expectedValue": "::/0"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating `$.VpcConfiguration.SubnetIds[*]`, the subnets for your workspace's elastic network interfaces, by resolving each subnet's route table for a default route to an internet gateway before provisioning. Subnets carrying that route fail validation, which helps prevent an Amazon Managed Grafana workspace's elastic network interfaces from being provisioned in a public subnet.",
+          "mitigationId": "b944b155-8eb2-51fa-a746-39f6314096f2"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b944b155-8eb2-51fa-a746-39f6314096f2"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "03ab9aa1-6002-504d-8f60-ae2198e84ada",
+      "alias": "Implementation.GRAFANA.Workspace.6",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "grafana",
+              "operation": "ListWorkspaces",
+              "requestParameters": [
+                {
+                  "path": "$.nextToken"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspaces[*].id"
+                },
+                {
+                  "path": "$.nextToken"
+                }
+              ]
+            },
+            {
+              "service": "grafana",
+              "operation": "DescribeWorkspace",
+              "requestParameters": [
+                {
+                  "path": "$.workspaceId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspace.vpcConfiguration.subnetIds[*]"
+                }
+              ]
+            },
+            {
+              "service": "ec2",
+              "operation": "DescribeSubnets",
+              "requestParameters": [
+                {
+                  "path": "$.SubnetId[*]"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.subnetSet[*].vpcId"
+                }
+              ]
+            },
+            {
+              "service": "ec2",
+              "operation": "DescribeRouteTables",
+              "requestParameters": [
+                {
+                  "path": "$.Filter[*].Name"
+                },
+                {
+                  "path": "$.Filter[*].Value[*]"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].destinationCidrBlock",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].destinationIpv6CidrBlock",
+                  "expectedValue": "::/0"
+                },
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].gatewayId"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.workspace.vpcConfiguration.subnetIds[*]`, the subnets hosting the workspace's network interfaces, then resolving each subnet's route table. Flagging a workspace with a subnet whose default route targets an internet gateway, read at `$.routeTableSet[*].routeSet[*].gatewayId`, helps you detect placement in a public subnet.",
+          "mitigationId": "b944b155-8eb2-51fa-a746-39f6314096f2"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b944b155-8eb2-51fa-a746-39f6314096f2"
+        }
+      ],
+      "createTime": "2026-12-08T05:06:40Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "7cccd6c9-cafb-5440-ac68-90def6a38c75",
+      "alias": "Implementation.GRAFANA.Workspace.7",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::Grafana::Workspace",
+              "properties": [
+                {
+                  "path": "$.VpcConfiguration.SubnetIds[*]"
+                },
+                {
+                  "path": "$.VpcConfiguration.SecurityGroupIds[*]"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating `$.VpcConfiguration.SubnetIds[*]` and `$.VpcConfiguration.SecurityGroupIds[*]`, the workspace's outbound VPC connection, before provisioning. That check helps prevent an Amazon Managed Grafana workspace from being provisioned without that VPC configuration, so its outbound traffic traverses your VPC subnets under your security groups.",
+          "mitigationId": "6f7e9aa8-cabb-57b0-9caa-02d903768ce7"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "6f7e9aa8-cabb-57b0-9caa-02d903768ce7"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "8746c4f4-3286-5d58-b231-06300c57b9c4",
+      "alias": "Implementation.GRAFANA.Workspace.8",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "grafana",
+              "operation": "ListWorkspaces",
+              "requestParameters": [
+                {
+                  "path": "$.nextToken"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspaces[*].id"
+                },
+                {
+                  "path": "$.nextToken"
+                }
+              ]
+            },
+            {
+              "service": "grafana",
+              "operation": "DescribeWorkspace",
+              "requestParameters": [
+                {
+                  "path": "$.workspaceId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspace.vpcConfiguration.subnetIds[*]"
+                },
+                {
+                  "path": "$.workspace.vpcConfiguration.securityGroupIds[*]"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends flagging Amazon Managed Grafana workspaces whose `$.workspace.vpcConfiguration.subnetIds[*]` and `$.workspace.vpcConfiguration.securityGroupIds[*]`, the outbound VPC connection settings, are absent or empty. Surfacing them helps you detect workspaces that run without network interfaces in your VPC subnets.",
+          "mitigationId": "6f7e9aa8-cabb-57b0-9caa-02d903768ce7"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "6f7e9aa8-cabb-57b0-9caa-02d903768ce7"
+        }
+      ],
+      "createTime": "2026-12-08T05:06:40Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "b69bcabc-5c6b-5dba-a3b0-5203f60ecdf4",
+      "alias": "Implementation.GRAFANA.Workspace.9",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "grafana",
+              "operation": "ListWorkspaces",
+              "requestParameters": [
+                {
+                  "path": "$.nextToken"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspaces[*].id"
+                },
+                {
+                  "path": "$.nextToken"
+                }
+              ]
+            },
+            {
+              "service": "grafana",
+              "operation": "DescribeWorkspace",
+              "requestParameters": [
+                {
+                  "path": "$.workspaceId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspace.kmsKeyId"
+                }
+              ]
+            },
+            {
+              "service": "kms",
+              "operation": "DescribeKey",
+              "requestParameters": [
+                {
+                  "path": "$.KeyId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.KeyMetadata.KeyManager",
+                  "expectedValue": "CUSTOMER"
+                },
+                {
+                  "path": "$.KeyMetadata.AWSAccountId"
+                },
+                {
+                  "path": "$.KeyMetadata.Origin"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.workspace.kmsKeyId`, the key that encrypts your Amazon Managed Grafana workspace data, and resolving `$.KeyMetadata.KeyManager`, `$.KeyMetadata.AWSAccountId`, and `$.KeyMetadata.Origin` for that key. Flagging workspaces whose key is not a customer managed key in your account, or whose key material is imported or held in an external key store, helps you detect where you do not control the key policy, lifecycle, or key material.",
+          "mitigationId": "acf4e0c6-4113-5421-8b9f-e4876dbd91cc"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "acf4e0c6-4113-5421-8b9f-e4876dbd91cc"
+        }
+      ],
+      "createTime": "2026-12-08T05:06:40Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "8986dd17-4057-5bf7-a47a-cf41bfd411ce",
+      "alias": "Implementation.GRAFANA.Workspace.10",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::Grafana::Workspace",
+              "properties": [
+                {
+                  "path": "$.AuthenticationProviders[*]"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating that `$.AuthenticationProviders[*]`, the workspace's user authentication methods, includes `AWS_SSO` for AWS IAM Identity Center before provisioning. This validation helps prevent an Amazon Managed Grafana workspace that authenticates users only through a SAML 2.0 identity provider from being provisioned.",
+          "mitigationId": "5399ae9e-4d56-5579-ba9c-647aa1412b62"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "5399ae9e-4d56-5579-ba9c-647aa1412b62"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "dfa23860-b62a-586a-9db2-b23f6c120f2a",
+      "alias": "Implementation.GRAFANA.Workspace.11",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "grafana",
+              "operation": "ListWorkspaces",
+              "requestParameters": [
+                {
+                  "path": "$.nextToken"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspaces[*].id"
+                },
+                {
+                  "path": "$.nextToken"
+                }
+              ]
+            },
+            {
+              "service": "grafana",
+              "operation": "DescribeWorkspaceAuthentication",
+              "requestParameters": [
+                {
+                  "path": "$.workspaceId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.authentication.providers[*]",
+                  "expectedValue": "AWS_SSO"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends flagging an Amazon Managed Grafana workspace whose `$.authentication.providers[*]`, its user authentication methods, does not include `AWS_SSO` for AWS IAM Identity Center. Flagging these workspaces helps you detect where SAML is the only user authentication method and assertion attributes alone define which users receive the Grafana Admin or Editor role.",
+          "mitigationId": "5399ae9e-4d56-5579-ba9c-647aa1412b62"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "5399ae9e-4d56-5579-ba9c-647aa1412b62"
+        }
+      ],
+      "createTime": "2026-12-08T05:06:40Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "e7d76fc5-bb64-54f1-95cd-f0269fa41ceb",
+      "alias": "Implementation.GRAFANA.Workspace.12",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::Grafana::Workspace",
+              "properties": [
+                {
+                  "path": "$.AuthenticationProviders[*]"
+                },
+                {
+                  "path": "$.SamlConfiguration.IdpMetadata.Url"
+                },
+                {
+                  "path": "$.SamlConfiguration.IdpMetadata.Xml"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating `$.AuthenticationProviders[*]` and `$.SamlConfiguration.IdpMetadata.Url` or `$.SamlConfiguration.IdpMetadata.Xml`, the SAML identity provider or IAM Identity Center that authenticates users to your workspace's Grafana console, before provisioning. Requiring trusted identity providers helps prevent an Amazon Managed Grafana workspace that designates an untrusted provider from being provisioned. It does not validate the identity source configured in IAM Identity Center.",
+          "mitigationId": "247e3daa-f709-5ac1-981a-025007bfd843"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "247e3daa-f709-5ac1-981a-025007bfd843"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "1702d6d3-8374-5532-8f93-2cf718fb49d4",
+      "alias": "Implementation.GRAFANA.Workspace.13",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "grafana",
+              "operation": "ListWorkspaces",
+              "requestParameters": [
+                {
+                  "path": "$.nextToken"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspaces[*].id"
+                },
+                {
+                  "path": "$.nextToken"
+                }
+              ]
+            },
+            {
+              "service": "grafana",
+              "operation": "DescribeWorkspaceAuthentication",
+              "requestParameters": [
+                {
+                  "path": "$.workspaceId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.authentication.providers[*]"
+                },
+                {
+                  "path": "$.authentication.saml.configuration.idpMetadata.url"
+                },
+                {
+                  "path": "$.authentication.saml.configuration.idpMetadata.xml"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.authentication.providers[*]` and `$.authentication.saml.configuration.idpMetadata.url` or `$.authentication.saml.configuration.idpMetadata.xml`, the SAML identity provider or IAM Identity Center that authenticates users to your workspace's Grafana console. Flagging an Amazon Managed Grafana workspace whose recorded provider you do not trust helps you detect an authentication path that could allow unintended access. It does not read the identity source configured in IAM Identity Center.",
+          "mitigationId": "247e3daa-f709-5ac1-981a-025007bfd843"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "247e3daa-f709-5ac1-981a-025007bfd843"
+        }
+      ],
+      "createTime": "2026-12-08T05:06:40Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "dd92967c-1c7f-588b-9c16-04ed7c2adee9",
+      "alias": "Implementation.GRAFANA.Workspace.14",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::Grafana::Workspace",
+              "properties": [
+                {
+                  "path": "$.Tags[*].Key"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating, before provisioning, that `$.Tags[*].Key` declares owner and purpose tags. Requiring those tags helps prevent an Amazon Managed Grafana workspace that omits them from being provisioned and helps keep ownership and business function attributable.",
+          "mitigationId": "b3cc9128-12be-512d-9394-b9b45720d085"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b3cc9128-12be-512d-9394-b9b45720d085"
+        }
+      ],
+      "createTime": "2026-12-18T09:43:11Z",
+      "lastUpdateTime": "2026-12-18T09:43:11Z"
+    },
+    {
+      "id": "65706bd7-6d4b-56f3-b3c8-b6c53da0d6f0",
+      "alias": "Implementation.GRAFANA.Workspace.15",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "grafana",
+              "operation": "ListWorkspaces",
+              "requestParameters": [
+                {
+                  "path": "$.nextToken"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspaces[*].id"
+                },
+                {
+                  "path": "$.nextToken"
+                }
+              ]
+            },
+            {
+              "service": "grafana",
+              "operation": "DescribeWorkspace",
+              "requestParameters": [
+                {
+                  "path": "$.workspaceId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspace.tags{key}"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.workspace.tags{key}` on each Amazon Managed Grafana workspace listed through `$.workspaces[*].id` and flagging any that omit your required owner and purpose tag keys. Surfacing those resources helps you attribute each Amazon Managed Grafana workspace to an accountable owner and the business function it supports.",
+          "mitigationId": "b3cc9128-12be-512d-9394-b9b45720d085"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b3cc9128-12be-512d-9394-b9b45720d085"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "cfa01152-0fea-55e0-8186-13e7b64949a1",
+      "alias": "Implementation.GRAFANA.Workspace.16",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "grafana:CreateWorkspace"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "grafana:TagResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:grafana:*:*:/workspaces/*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "grafana:UntagResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:grafana:*:*:/workspaces/*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `grafana:CreateWorkspace` and `grafana:TagResource` with the `aws:RequestTag/owner`, `aws:RequestTag/purpose`, and `aws:TagKeys` condition keys in a service control policy (SCP). These conditions help prevent creating or tagging an Amazon Managed Grafana workspace without the owner and purpose tag keys, or removing them through `grafana:UntagResource`.",
+          "mitigationId": "b3cc9128-12be-512d-9394-b9b45720d085"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Use `aws:RequestTag/owner` and `aws:RequestTag/purpose` so that a request omitting either one is denied. Use `aws:TagKeys` to require each key in its exact case because the tag-key portion of `aws:RequestTag/tag-key` is not case-sensitive. Also use `aws:TagKeys` on the untag action so that a request removing either key is denied."
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b3cc9128-12be-512d-9394-b9b45720d085"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "e29255b7-7b64-51d4-aceb-109d8fa71eab",
+      "alias": "Implementation.GRAFANA.Workspace.17",
+      "behavior": "DIRECTIVE",
+      "implementationType": "AWS::*::*::GUIDANCE",
+      "implementationGuide": {
+        "guidance": {
+          "description": "Configure the security groups for your Amazon Managed Grafana workspace following least-privilege best practices. When you connect the workspace to a VPC, you associate security groups with its outbound VPC connection. Their rules control the traffic between your VPC and the workspace, including data source and alert notification traffic. Amazon Managed Grafana manages this VPC configuration for you. Set or change the associated groups through `$.vpcConfiguration.securityGroupIds[*]` on `CreateWorkspace` or `UpdateWorkspace`, or through the Amazon Managed Grafana console. Changing these associations through Amazon EC2 instead can put the workspace's VPC settings out of sync.\n\nRestrict both inbound and outbound rules to only the required sources and destinations (IP address ranges, referenced security groups, or prefix lists), protocols, and ports. Allow only the connectivity that your data sources and notification channels require. Avoid rules that permit unrestricted access from or to any address, such as 0.0.0.0/0 or ::/0, particularly on administrative or sensitive ports. Where the peer is an AWS resource in a security group, such as a data source in your VPC, reference that security group. Referencing the group instead of its address range lets the rule follow the peer's network interfaces rather than addresses that can change.\n\nTo govern security groups at scale, use AWS Firewall Manager security group policies across your organization in AWS Organizations. You can scope these policies by account, organizational unit (OU), or tag. A common security group policy associates a baseline security group with in-scope resources. A content audit security group policy audits inbound and outbound rules against an allow list or a block list. It flags noncompliant security groups in a central dashboard, can notify you, and can automatically remediate them. Review the findings before you enable automatic remediation, because remediation updates or removes noncompliant rules. A usage audit security group policy identifies unused or redundant security groups and can remove them. Common and usage audit policies can change security group associations on network interfaces. Account for the workspace's network interfaces when you scope those policies.\n\nTo verify unintended access that your security groups permit, use Amazon VPC Network Access Analyzer. Define a Network Access Scope (`CreateNetworkInsightsAccessScope`) for the access you consider unintended, covering paths to or from the workspace's network interfaces. For example, match any path from the workspace's network interfaces to an internet gateway. Then run an analysis (`StartNetworkInsightsAccessScopeAnalysis`) and review the findings. Network Access Analyzer evaluates the security group together with the route table, network ACL, and public IP assignment. This helps you identify unintended network access relative to your security and compliance requirements.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/waf/latest/developerguide/security-group-policies-audit.html",
+              "title": "Using content audit security group policies with Firewall Manager"
+            },
+            {
+              "href": "https://aws.amazon.com/blogs/security/how-to-continuously-audit-and-limit-security-groups-with-aws-firewall-manager/",
+              "title": "How to continuously audit and limit security groups with AWS Firewall Manager"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/vpc/latest/network-access-analyzer/what-is-network-access-analyzer.html",
+              "title": "What is Network Access Analyzer?"
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting the inbound and outbound rules on your Amazon Managed Grafana workspace's security groups to the required addresses, protocols, and ports. Excluding unrestricted addresses such as 0.0.0.0/0 or ::/0 from those inbound and outbound rules helps reduce the network exposure of your Amazon Managed Grafana workspace.",
+          "mitigationId": "b5bd50c9-e55e-5e97-abca-1d9c9b17f555"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b5bd50c9-e55e-5e97-abca-1d9c9b17f555"
+        }
+      ],
+      "createTime": "2026-12-08T05:06:40Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    },
+    {
+      "id": "e62b4687-d8f2-5aec-8132-32bf50386467",
+      "alias": "Implementation.GRAFANA.Workspace.18",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::Grafana::Workspace",
+              "properties": [
+                {
+                  "path": "$.VpcConfiguration.SecurityGroupIds[*]"
+                }
+              ]
+            }
+          ],
+          "governedApiOperations": [
+            {
+              "service": "ec2",
+              "operation": "DescribeSecurityGroups",
+              "requestParameters": [
+                {
+                  "path": "$.GroupId[*]"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].prefixListIds[*].prefixListId"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].prefixListIds[*].prefixListId"
+                }
+              ]
+            },
+            {
+              "service": "ec2",
+              "operation": "GetManagedPrefixListEntries",
+              "requestParameters": [
+                {
+                  "path": "$.PrefixListId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.entrySet[*].cidr"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating the inbound and outbound rules of the security groups resolved from `$.VpcConfiguration.SecurityGroupIds[*]` before provisioning. Checking for rules that allow any address on unintended ports, directly or through a prefix list, helps prevent an Amazon Managed Grafana workspace from being provisioned with such groups.",
+          "mitigationId": "b5bd50c9-e55e-5e97-abca-1d9c9b17f555"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b5bd50c9-e55e-5e97-abca-1d9c9b17f555"
+        }
+      ],
+      "createTime": "2026-11-07T22:26:51Z",
+      "lastUpdateTime": "2026-11-07T22:26:51Z"
+    },
+    {
+      "id": "52abe72d-d654-5cce-a90f-e5cc4cb8b40d",
+      "alias": "Implementation.GRAFANA.Workspace.19",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "grafana",
+              "operation": "ListWorkspaces",
+              "requestParameters": [
+                {
+                  "path": "$.nextToken"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspaces[*].id"
+                },
+                {
+                  "path": "$.nextToken"
+                }
+              ]
+            },
+            {
+              "service": "grafana",
+              "operation": "DescribeWorkspace",
+              "requestParameters": [
+                {
+                  "path": "$.workspaceId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.workspace.vpcConfiguration.securityGroupIds[*]"
+                }
+              ]
+            },
+            {
+              "service": "ec2",
+              "operation": "DescribeSecurityGroups",
+              "requestParameters": [
+                {
+                  "path": "$.GroupId[*]"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].ipProtocol",
+                  "expectedValue": "-1"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].fromPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].toPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].ipRanges[*].cidrIp",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].ipv6Ranges[*].cidrIpv6",
+                  "expectedValue": "::/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].groups[*].groupId"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].prefixListIds[*].prefixListId"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].ipProtocol",
+                  "expectedValue": "-1"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].fromPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].toPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].ipRanges[*].cidrIp",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].ipv6Ranges[*].cidrIpv6",
+                  "expectedValue": "::/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].groups[*].groupId"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].prefixListIds[*].prefixListId"
+                }
+              ]
+            },
+            {
+              "service": "ec2",
+              "operation": "GetManagedPrefixListEntries",
+              "requestParameters": [
+                {
+                  "path": "$.PrefixListId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.entrySet[*].cidr",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.entrySet[*].cidr",
+                  "expectedValue": "::/0"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends resolving the security groups recorded at `$.workspace.vpcConfiguration.securityGroupIds[*]` and inspecting their inbound and outbound rules. Flagging rules that admit 0.0.0.0/0 or ::/0 on sensitive ports, broad port ranges, or all protocols helps you detect your Amazon Managed Grafana workspaces with broader network exposure than they need.",
+          "mitigationId": "b5bd50c9-e55e-5e97-abca-1d9c9b17f555"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "7aa6615f-3461-5481-92f8-40a2faccf24c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b5bd50c9-e55e-5e97-abca-1d9c9b17f555"
+        }
+      ],
+      "createTime": "2026-12-08T05:06:40Z",
+      "lastUpdateTime": "2026-12-08T05:06:40Z"
+    }
+  ]
+}

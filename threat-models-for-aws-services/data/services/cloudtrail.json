@@ -1728,11 +1728,11 @@
         },
         {
           "type": "IMPLEMENTATION",
-          "id": "229ef63f-0f2e-594c-9dd8-2596d949f0be"
+          "id": "036ddd92-7d00-586f-a7fc-dc5e2765af46"
         },
         {
           "type": "IMPLEMENTATION",
-          "id": "44a96eaa-13ec-5ea4-9c9d-6efc006666b1"
+          "id": "0a836462-1358-5148-b473-57827ab68728"
         },
         {
           "type": "IMPLEMENTATION",
@@ -7544,7 +7544,7 @@
       "lastUpdateTime": "2026-12-02T12:06:20Z"
     },
     {
-      "id": "229ef63f-0f2e-594c-9dd8-2596d949f0be",
+      "id": "0a836462-1358-5148-b473-57827ab68728",
       "alias": "Implementation.CLOUDTRAIL.Dashboard.8",
       "behavior": "PROACTIVE",
       "implementationType": "AWS::CloudFormation::Type::HOOK",
@@ -7617,10 +7617,10 @@
         }
       ],
       "createTime": "2026-12-02T12:06:20Z",
-      "lastUpdateTime": "2026-12-02T13:33:21Z"
+      "lastUpdateTime": "2026-12-04T19:49:54Z"
     },
     {
-      "id": "44a96eaa-13ec-5ea4-9c9d-6efc006666b1",
+      "id": "036ddd92-7d00-586f-a7fc-dc5e2765af46",
       "alias": "Implementation.CLOUDTRAIL.Dashboard.9",
       "behavior": "DETECTIVE",
       "implementationType": "AWS::Config::ConfigRule",
@@ -7694,7 +7694,7 @@
         }
       ],
       "createTime": "2026-12-02T12:06:20Z",
-      "lastUpdateTime": "2026-12-02T13:33:21Z"
+      "lastUpdateTime": "2026-12-04T19:49:54Z"
     },
     {
       "id": "57493cde-7d4f-5121-a221-e6a4ecfc8137",

@@ -1,0 +1,5271 @@
+{
+  "metadata": {
+    "name": "directory-service",
+    "id": "fff1cab9-ed20-5d46-b03f-64e54ec80920",
+    "overview": "AWS Directory Service helps organizations use Microsoft Active Directory with AWS workloads and applications. It can run a managed Active Directory, extend an existing self-managed domain into AWS, or relay sign-in requests to an on-premises directory.\n\nFor managed directories, AWS deploys domain controllers across multiple Availability Zones and handles monitoring, patching, replication, and backups. This helps reduce the operational work of running directory infrastructure. Administrators manage users, groups, and Group Policy with familiar Active Directory tools.\n\nWindows and Linux instances can join a domain, and users can sign in to supported AWS applications with existing corporate credentials. The service also supports trusts with other domains, multi-factor authentication, encrypted LDAP traffic, and directory sharing across accounts.",
+    "category": "SECURITY_IDENTITY_AND_COMPLIANCE",
+    "identifiers": {
+      "iam": [
+        "ds"
+      ],
+      "fullName": "AWS Directory Service",
+      "shortName": "AWS Directory Service",
+      "cfn": [
+        "AWS::DirectoryService"
+      ]
+    },
+    "useCases": [
+      "Moving Active Directory–dependent Windows workloads such as SharePoint, SQL Server Always On, and custom .NET applications to AWS on a managed domain, without building, patching, or backing up domain controllers.",
+      "Letting employees use their existing on-premises Active Directory credentials to sign in to Amazon WorkSpaces, Amazon WorkMail, Amazon QuickSight, and the AWS Management Console, without copying directory data into the cloud.",
+      "Providing centralized Windows-integrated authentication for Amazon RDS databases and Amazon FSx for Windows File Server shares, so database and file access follows Active Directory users and groups.",
+      "Sharing a single managed directory across many AWS accounts and VPCs in an organization so EC2 instances in every account can join the same domain automatically at launch.",
+      "Extending an existing self-managed Active Directory forest into AWS through trust relationships or a hybrid directory, adding cloud-based domain controllers for redundancy while keeping one source of identity."
+    ],
+    "relationshipToOtherNamespaces": [
+      {
+        "namespace": "ec2",
+        "relationship": "Directory creation provisions elastic network interfaces and an AWS-created security group in the customer VPC, which needs ec2 CreateNetworkInterface, CreateSecurityGroup, Authorize/RevokeSecurityGroupIngress/Egress and CreateTags. EC2 Windows, Linux and macOS instances join directory domains, including seamless domain join. VPC peering, Transit Gateway and VPN provide connectivity, and AWS Client VPN can authenticate users against the directory.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_getting_started_what_gets_created.html"
+      },
+      {
+        "namespace": "cloudwatch-logs",
+        "relationship": "CreateLogSubscription forwards domain controller security event logs to a customer CloudWatch Logs log group. A CloudWatch Logs resource policy must grant ds.amazonaws.com logs:CreateLogStream and logs:PutLogEvents.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_enable_log_forwarding.html"
+      },
+      {
+        "namespace": "cloudwatch",
+        "relationship": "CloudWatch metrics are used to monitor domain controller performance and drive scaling decisions.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/incident-response.html"
+      },
+      {
+        "namespace": "cloudtrail",
+        "relationship": "CloudTrail logs all Directory Service API calls (eventSource ds.amazonaws.com) for every directory type.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/logging-using-cloudtrail-ads.html"
+      },
+      {
+        "namespace": "s3",
+        "relationship": "CloudTrail trails deliver Directory Service API log files to an Amazon S3 bucket.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/logging-using-cloudtrail-ads.html"
+      },
+      {
+        "namespace": "sns",
+        "relationship": "RegisterEventTopic makes a directory a publisher of status-change notifications to an SNS topic, which requires sns:GetTopicAttributes.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_enable_notifications.html"
+      },
+      {
+        "namespace": "organizations",
+        "relationship": "With the ORGANIZATIONS method, ShareDirectory shares a directory across accounts in the organization. This requires organizations:DescribeAccount, DescribeOrganization and ListAWSServiceAccessForOrganization, and the directory must be in the management account.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_directory_sharing.html"
+      },
+      {
+        "namespace": "iam",
+        "relationship": "Identity-based IAM policies govern all ds actions. IAM roles are assigned to directory users and groups for AWS Management Console access. The service-linked role AWSServiceRoleForDirectoryService supports hybrid directories.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/IAM_Auth_Access_Overview.html"
+      },
+      {
+        "namespace": "sts",
+        "relationship": "Directory users reach the console by assuming IAM roles whose trust policy lets the ds.amazonaws.com principal call sts:AssumeRole. This trust should be scoped with aws:SourceArn and aws:SourceAccount.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/cross-service-confused-deputy-prevention.html"
+      },
+      {
+        "namespace": "sso-admin",
+        "relationship": "AWS IAM Identity Center can use AWS Managed Microsoft AD or AD Connector as its identity source. The directory must be in the organization management account and in the same Region as Identity Center.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_getting_started.html"
+      },
+      {
+        "namespace": "directory-service-data",
+        "relationship": "The Directory Service Data API (ds-data) is an extension that performs user and group CRUD in AWS Managed Microsoft AD. It is turned on through EnableDirectoryDataAccess.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_getting_started_directory_service_data.html"
+      },
+      {
+        "namespace": "secrets-manager",
+        "relationship": "CreateHybridAD takes a Secrets Manager secret ARN holding the self-managed AD Domain Admins credentials. Seamless Linux domain join stores the join service account in Secrets Manager.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/create_hybrid_directory_prereqs.html"
+      },
+      {
+        "namespace": "kms",
+        "relationship": "A customer-created symmetric KMS key, not the AWS default key, encrypts the Secrets Manager secret used for hybrid directory creation.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/create_hybrid_directory_prereqs.html"
+      },
+      {
+        "namespace": "ssm",
+        "relationship": "Hybrid directory assessments and monitoring run PowerShell on self-managed domain controllers through SSM managed nodes, using the service-linked role's ssm:SendCommand. Seamless EC2 domain join also uses SSM.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/using-service-linked-roles.html"
+      },
+      {
+        "namespace": "acm-pca",
+        "relationship": "AWS Private CA issues certificates to domain controllers (server-side LDAPS) and to domain-joined users and computers. Directory Service enables this through the CA enrollment policy.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_pca_connector.html"
+      },
+      {
+        "namespace": "pca-connector-ad",
+        "relationship": "EnableCAEnrollmentPolicy takes an AWS Private CA Connector for AD ARN so the directory can auto-enroll certificates.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_pca_connector.html"
+      },
+      {
+        "namespace": "acm",
+        "relationship": "AWS Certificate Manager can be the enterprise CA source for CA certificates registered for client-side LDAPS.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_ldap_client_side.html"
+      },
+      {
+        "namespace": "rds",
+        "relationship": "Amazon RDS for SQL Server, Oracle, PostgreSQL and MySQL use AWS Managed Microsoft AD for Kerberos/Windows authentication, including through shared directories.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/usecase1.html"
+      },
+      {
+        "namespace": "fsx",
+        "relationship": "Amazon FSx for Windows File Server joins AWS Managed Microsoft AD for SMB authentication and supports shared directories. FSx administration rights are delegated through the AWS Delegated FSx Administrators group.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/usecase1.html"
+      },
+      {
+        "namespace": "workspaces",
+        "relationship": "Amazon WorkSpaces uses Simple AD, AWS Managed Microsoft AD or AD Connector for user authentication, including smart-card mTLS through AD Connector.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_enable_apps_services.html"
+      },
+      {
+        "namespace": "workdocs",
+        "relationship": "Amazon WorkDocs is an AWS application that can be authorized on a directory. By default the access URL leads to the WorkDocs sign-in page.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_enable_apps_services.html"
+      },
+      {
+        "namespace": "workmail",
+        "relationship": "Amazon WorkMail organizations can be authorized on a directory and gain user and group management capabilities.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_enable_apps_services.html"
+      },
+      {
+        "namespace": "quicksight",
+        "relationship": "Amazon QuickSight (AWS Quick) Enterprise edition can use the directory for Active Directory user sign-in.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_enable_apps_services.html"
+      },
+      {
+        "namespace": "chime",
+        "relationship": "Amazon Chime connects to AWS Managed Microsoft AD or AD Connector for user authentication.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_enable_apps_services.html"
+      },
+      {
+        "namespace": "connect",
+        "relationship": "Amazon Connect (Connect Customer) instances can use an existing directory for identity management.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_enable_apps_services.html"
+      },
+      {
+        "namespace": "license-manager-user-subscriptions",
+        "relationship": "AWS License Manager user-based subscriptions use AWS Managed Microsoft AD users.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_enable_apps_services.html"
+      },
+      {
+        "namespace": "transfer",
+        "relationship": "AWS Transfer Family SFTP, FTPS and FTP server endpoints can authenticate users against the directory.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_enable_apps_services.html"
+      },
+      {
+        "namespace": "appstream",
+        "relationship": "Amazon AppStream 2.0 (WorkSpaces Applications) fleets join Active Directory domains hosted in AWS Managed Microsoft AD. Simple AD is not supported.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/usecase1.html"
+      },
+      {
+        "namespace": "ecs",
+        "relationship": "Amazon ECS Windows containers authenticate to Active Directory with group Managed Service Accounts (gMSA) from AWS Managed Microsoft AD.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/usecase1.html"
+      },
+      {
+        "namespace": "direct-connect",
+        "relationship": "AD Connector, trusts and hybrid directories need network connectivity from the VPC to on-premises AD over AWS Direct Connect or VPN.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ad_connector_getting_started.html"
+      },
+      {
+        "namespace": "route-53",
+        "relationship": "The directory DNS name must differ from any Route 53 Private Hosted Zone domain name, and root-hint fallback can cause NXDOMAIN caching for Private Hosted Zone names.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_getting_started.html"
+      },
+      {
+        "namespace": "ebs",
+        "relationship": "Domain controller data is stored on encrypted Amazon EBS volumes managed by AWS.",
+        "reference": "https://docs.aws.amazon.com/directoryservice/latest/admin-guide/ms_ad_getting_started_what_gets_created.html"
+      }
+    ],
+    "serviceModelUrl": "https://github.com/aws/api-models-aws/blob/55c751ae4746cb336ca88feed4c6bbeb5553527e/models/directory-service/service/2015-04-16/directory-service-2015-04-16.json"
+  },
+  "operations": [
+    {
+      "id": "7d0027b7-3dd1-5adb-ac35-2c6a6e8afb87",
+      "name": "AcceptSharedDirectory",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "a5190308-7553-577c-8787-7fb8ce4d9d0f",
+      "name": "AddIpRoutes",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "952db887-a693-5cda-b8e3-98209fcba42f",
+      "name": "AddRegion",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "1ee63135-5a94-5b99-b3d1-558b70c0684e",
+      "name": "AddTagsToResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "fa63ed41-4e4d-540f-9814-0086acdf44ee",
+      "name": "CancelSchemaExtension",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "27e63807-73f7-54d0-8eec-53fa0af00821",
+      "name": "ConnectDirectory",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "b6839e54-e0e3-5111-ba3a-27ac36356ae6",
+      "name": "CreateAlias",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "edb0270f-fae5-5287-afed-c9ce1e786329",
+      "name": "CreateComputer",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "5348af6a-1908-5dac-b63e-50b037f8afc9",
+      "name": "CreateConditionalForwarder",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "6c6fb8d4-b375-5d1e-aa8e-573675935365",
+      "name": "CreateDirectory",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "6e22b55e-1a3a-5f3f-88a0-696e7d5d34c9",
+      "name": "CreateHybridAD",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "b5bed4aa-9a55-5745-878c-472bc6226387",
+      "name": "CreateLogSubscription",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "ebc34344-16ea-5691-bbc2-7f00aac41cf3",
+      "name": "CreateMicrosoftAD",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "34617c32-3411-58d9-becc-dbce80c8b605",
+      "name": "CreateSnapshot",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "cbc59ea6-e30c-5cad-a31f-d8474a808eea",
+      "name": "CreateTrust",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "9a5256fe-e80d-5d42-babf-a89d9783b08b",
+      "name": "DeleteADAssessment",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "01e26e3f-53a7-576d-bf6a-260ceafff074",
+      "name": "DeleteConditionalForwarder",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "23bb8639-9282-5148-9cc8-606214dc73fe",
+      "name": "DeleteDirectory",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "8c1994ec-ae58-5a04-9c52-f7d5218aa02b",
+      "name": "DeleteLogSubscription",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "60be7544-bcf4-5198-95f1-accb04c8c456",
+      "name": "DeleteSnapshot",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "bdc31f2c-b147-5476-9728-29f5c9a3727c",
+      "name": "DeleteTrust",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "b7da7913-f9e8-550c-8e76-d0f69623e25b",
+      "name": "DeregisterCertificate",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "3fbc44bd-a6e7-5d1b-a99a-a83e31b37e85",
+      "name": "DeregisterEventTopic",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "b47a4344-8c64-5dab-9e44-b8094aa3e25e",
+      "name": "DescribeADAssessment",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "c6de28ae-c312-5873-9f75-cc759b4f8059",
+      "name": "DescribeCAEnrollmentPolicy",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "4fc09b5b-8056-5b1c-a1b2-5bbfb7b62c47",
+      "name": "DescribeCertificate",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "5a09fcbc-a242-5538-902c-87e124695595",
+      "name": "DescribeClientAuthenticationSettings",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "a4f4f68c-615a-5218-8319-5681ca8fc6a5",
+      "name": "DescribeConditionalForwarders",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "3e16502c-868a-50c8-b1c7-571744beb844",
+      "name": "DescribeDirectories",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "0c555dac-bbc3-5616-b74f-5f1d7d7fe7d4",
+      "name": "DescribeDirectoryDataAccess",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "8369767d-ded2-5660-81f0-4457aa0b49ca",
+      "name": "DescribeDomainControllers",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "cf326397-adf1-5b57-b374-007f9d90d771",
+      "name": "DescribeEventTopics",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "d046b1a4-fea8-5546-bb50-f5c5269b5660",
+      "name": "DescribeHybridADUpdate",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "77ac7788-fed0-591f-a19c-619ddf7d2805",
+      "name": "DescribeLDAPSSettings",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "6913f8c2-e56b-5f57-a80d-69df174d56ae",
+      "name": "DescribeRegions",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "5cb89be6-d0aa-588c-8dc6-3c1f3bb2d78d",
+      "name": "DescribeSettings",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "3f19bfe6-a207-5ea8-9914-02fbaec8ae08",
+      "name": "DescribeSharedDirectories",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "3c57aff4-33fd-510e-867c-6cdb4fbb99ca",
+      "name": "DescribeSnapshots",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "3316c743-3a0c-5eb0-806f-37ec6586dcc7",
+      "name": "DescribeTrusts",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "b6ed54ef-fd04-54e0-92e7-961d10a3fe8e",
+      "name": "DescribeUpdateDirectory",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "15454e86-f271-59f6-ae6f-0120acac6ba7",
+      "name": "DisableCAEnrollmentPolicy",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "84241fdd-b22f-5111-a257-5918553b9ccf",
+      "name": "DisableClientAuthentication",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "74b38adb-b47d-5ab8-b26b-e3160a1311b3",
+      "name": "DisableDirectoryDataAccess",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "a87ae461-83ea-5736-864e-d38033554f2c",
+      "name": "DisableLDAPS",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "0a52cfca-84e9-52df-bec7-37c5b8ad9e6f",
+      "name": "DisableRadius",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "ee02be42-dda6-5937-aa67-1910f94dacbc",
+      "name": "DisableSso",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "880ab562-4fe3-52e5-9f37-508e60e20fab",
+      "name": "EnableCAEnrollmentPolicy",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "1ee0c1ff-eb2a-5cee-b978-b046e468e318",
+      "name": "EnableClientAuthentication",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "801bbaff-95ec-5ca6-ba37-31e8b6b64c1a",
+      "name": "EnableDirectoryDataAccess",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "6b2fcecb-5e00-5e89-ab8d-59f3791e91df",
+      "name": "EnableLDAPS",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "e9a6c4ea-8ab7-5a4e-92bd-fd1185f94a85",
+      "name": "EnableRadius",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "12b39c8c-80bd-56d5-a405-b3e7ef1bef35",
+      "name": "EnableSso",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "b5abf6bf-8b77-533b-ab66-1a3026aa777a",
+      "name": "GetDirectoryLimits",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "691fe48d-13a1-5490-9053-f9f3beff765d",
+      "name": "GetSnapshotLimits",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "f0319e02-65a3-56cd-86f4-07a911636fde",
+      "name": "ListADAssessments",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "759690d3-361b-5006-ade2-6c950a4b925b",
+      "name": "ListCertificates",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "68dfd718-f9e7-5ef2-9337-120fafdf2174",
+      "name": "ListIpRoutes",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "8674eb23-8337-5217-b49e-5849a1349417",
+      "name": "ListLogSubscriptions",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "5b45ce32-c35c-54ba-ad2c-f14cac522614",
+      "name": "ListSchemaExtensions",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "96d55b54-b4c7-5931-9235-44e359e99414",
+      "name": "ListTagsForResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "33079b3a-0070-56d3-b9af-805830d35de9",
+      "name": "RegisterCertificate",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "8cae495b-f626-5340-a811-87de1bea1919",
+      "name": "RegisterEventTopic",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "702374d0-14ee-5cc4-bb40-8557bb8aae19",
+      "name": "RejectSharedDirectory",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "21aafdc4-6813-5490-acde-6342d9c176a7",
+      "name": "RemoveIpRoutes",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "c40a8754-222c-553b-85ed-889daf6e9429",
+      "name": "RemoveRegion",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "67705884-2b0e-5a07-97e0-6999a288ca7a",
+      "name": "RemoveTagsFromResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "78341535-7406-5a48-a172-7838df52d49b",
+      "name": "ResetUserPassword",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "64c65cac-efaf-5b4a-9126-99e61c156533",
+      "name": "RestoreFromSnapshot",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "645e7536-7b22-5a3c-8d69-ba4bc2ac3d51",
+      "name": "ShareDirectory",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "a0620521-6a98-5d90-b5a4-7513108403af",
+      "name": "StartADAssessment",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "c36feb7a-eead-5a49-9617-aceb59adf089",
+      "name": "StartSchemaExtension",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "f346f7b4-3ebf-5729-a098-4478c1b90247",
+      "name": "UnshareDirectory",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "0be881f7-1b6d-5112-95a8-0287cb94b62e",
+      "name": "UpdateConditionalForwarder",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "0549943a-37ab-55a0-9fdb-6f7622b39e91",
+      "name": "UpdateDirectorySetup",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "4c4a00c0-d455-59c7-bf94-21612fd61c6c",
+      "name": "UpdateHybridAD",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "23b4008b-5ac9-544c-9cc7-83d1f2a2f5aa",
+      "name": "UpdateNumberOfDomainControllers",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "c80c30c7-dc05-59f9-9455-a7b687b7bdf8",
+      "name": "UpdateRadius",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "f965c262-4e47-5f1c-bf6a-0698a41f5b31",
+      "name": "UpdateSettings",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "3de7571e-fc8b-57d5-bd39-60918644ebba",
+      "name": "UpdateTrust",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "6ec88d92-d6dc-59ad-a791-c0339dd2a1ee",
+      "name": "VerifyTrust",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "fe5e8a8f-2925-5284-be3e-58420b0688ac",
+      "name": "AdAssessment",
+      "entityCategory": "JOB_OR_WORKFLOW",
+      "entitySubCategories": [
+        "EPHEMERAL"
+      ],
+      "overview": "An AD assessment checks whether a self-managed Microsoft Active Directory domain is ready to be extended to AWS as a hybrid directory. It runs connectivity, configuration, and health tests against two of your domain controllers through AWS Systems Manager.\n\nThe assessment checks network reachability from your Amazon VPC, required ports and services, DNS records, replication health, and domain security settings. Results are reported per domain controller as pass, fail, or warning, so you can find and fix issues before connecting environments.\n\nA hybrid directory can only be created after an assessment passes. Once the directory exists, AWS runs assessments periodically to help confirm it stays compatible, and you can review or download the results.",
+      "identifiers": {},
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "9a5256fe-e80d-5d42-babf-a89d9783b08b"
+        },
+        {
+          "type": "OPERATION",
+          "id": "b47a4344-8c64-5dab-9e44-b8094aa3e25e"
+        },
+        {
+          "type": "OPERATION",
+          "id": "f0319e02-65a3-56cd-86f4-07a911636fde"
+        },
+        {
+          "type": "OPERATION",
+          "id": "a0620521-6a98-5d90-b5a4-7513108403af"
+        }
+      ]
+    },
+    {
+      "id": "cd0da073-95ee-50b3-ab80-b70a5257e474",
+      "name": "Certificate",
+      "entityCategory": "CRYPTOGRAPHIC_MATERIAL",
+      "entitySubCategories": [
+        "CERTIFICATE",
+        "CHILD_RESOURCE"
+      ],
+      "overview": "A certificate is a certificate authority (CA) certificate that you register with an AWS Directory Service directory. The directory uses it as a trusted issuer when validating certificates from your self-managed Active Directory environment.\n\nFor client-side secure LDAP, the directory matches registered CA certificates against the server certificates your domain controllers present. This helps encrypt LDAP traffic between AWS applications and your self-managed Active Directory. For smart card sign-in to Amazon WorkSpaces through AD Connector, registered CA certificates help validate the certificates users present. You can also supply a fallback OCSP responder for revocation checking.\n\nCertificates are registered per directory and managed separately in each Region. You can register several CA certificates to support certificate rollover or trusted domains with different issuers. Registration status and expiration dates help you track when a replacement certificate is needed.",
+      "identifiers": {},
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "b7da7913-f9e8-550c-8e76-d0f69623e25b"
+        },
+        {
+          "type": "OPERATION",
+          "id": "4fc09b5b-8056-5b1c-a1b2-5bbfb7b62c47"
+        },
+        {
+          "type": "OPERATION",
+          "id": "759690d3-361b-5006-ade2-6c950a4b925b"
+        },
+        {
+          "type": "OPERATION",
+          "id": "33079b3a-0070-56d3-b9af-805830d35de9"
+        }
+      ]
+    },
+    {
+      "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571",
+      "name": "Directory",
+      "entityCategory": "IDENTITY",
+      "entitySubCategories": [
+        "IDENTITY_PROVIDER"
+      ],
+      "overview": "A directory in AWS Directory Service provides Active Directory capabilities for AWS workloads and applications. It stores or brokers identities for users, groups, and computers, and authenticates them using protocols such as Kerberos and LDAP.\n\nA directory can run AWS-managed domain controllers in your VPC or extend an existing self-managed domain into AWS. It can also proxy sign-in requests to on-premises domain controllers without caching directory data in the cloud. This helps you join instances to a domain, sign users in to AWS applications and the console, and reuse existing identities. For managed directories, AWS handles domain controller patching, monitoring, recovery, replication, and daily snapshots.\n\nDepending on the directory option, security features include multi-factor authentication, encrypted LDAP traffic, and configurable protocol and cipher settings. Some directories can also be shared across accounts, replicated to other Regions, and configured to forward domain controller security logs.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:ds:${Region}:${Account}:directory/${DirectoryId}"
+        ],
+        "cfnResourceTypes": [
+          "AWS::DirectoryService::MicrosoftAD",
+          "AWS::DirectoryService::SimpleAD"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "7d0027b7-3dd1-5adb-ac35-2c6a6e8afb87"
+        },
+        {
+          "type": "OPERATION",
+          "id": "a5190308-7553-577c-8787-7fb8ce4d9d0f"
+        },
+        {
+          "type": "OPERATION",
+          "id": "952db887-a693-5cda-b8e3-98209fcba42f"
+        },
+        {
+          "type": "OPERATION",
+          "id": "1ee63135-5a94-5b99-b3d1-558b70c0684e"
+        },
+        {
+          "type": "OPERATION",
+          "id": "27e63807-73f7-54d0-8eec-53fa0af00821"
+        },
+        {
+          "type": "OPERATION",
+          "id": "b6839e54-e0e3-5111-ba3a-27ac36356ae6"
+        },
+        {
+          "type": "OPERATION",
+          "id": "edb0270f-fae5-5287-afed-c9ce1e786329"
+        },
+        {
+          "type": "OPERATION",
+          "id": "5348af6a-1908-5dac-b63e-50b037f8afc9"
+        },
+        {
+          "type": "OPERATION",
+          "id": "6c6fb8d4-b375-5d1e-aa8e-573675935365"
+        },
+        {
+          "type": "OPERATION",
+          "id": "6e22b55e-1a3a-5f3f-88a0-696e7d5d34c9"
+        },
+        {
+          "type": "OPERATION",
+          "id": "b5bed4aa-9a55-5745-878c-472bc6226387"
+        },
+        {
+          "type": "OPERATION",
+          "id": "ebc34344-16ea-5691-bbc2-7f00aac41cf3"
+        },
+        {
+          "type": "OPERATION",
+          "id": "01e26e3f-53a7-576d-bf6a-260ceafff074"
+        },
+        {
+          "type": "OPERATION",
+          "id": "23bb8639-9282-5148-9cc8-606214dc73fe"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8c1994ec-ae58-5a04-9c52-f7d5218aa02b"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3fbc44bd-a6e7-5d1b-a99a-a83e31b37e85"
+        },
+        {
+          "type": "OPERATION",
+          "id": "c6de28ae-c312-5873-9f75-cc759b4f8059"
+        },
+        {
+          "type": "OPERATION",
+          "id": "5a09fcbc-a242-5538-902c-87e124695595"
+        },
+        {
+          "type": "OPERATION",
+          "id": "a4f4f68c-615a-5218-8319-5681ca8fc6a5"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3e16502c-868a-50c8-b1c7-571744beb844"
+        },
+        {
+          "type": "OPERATION",
+          "id": "0c555dac-bbc3-5616-b74f-5f1d7d7fe7d4"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8369767d-ded2-5660-81f0-4457aa0b49ca"
+        },
+        {
+          "type": "OPERATION",
+          "id": "cf326397-adf1-5b57-b374-007f9d90d771"
+        },
+        {
+          "type": "OPERATION",
+          "id": "d046b1a4-fea8-5546-bb50-f5c5269b5660"
+        },
+        {
+          "type": "OPERATION",
+          "id": "77ac7788-fed0-591f-a19c-619ddf7d2805"
+        },
+        {
+          "type": "OPERATION",
+          "id": "6913f8c2-e56b-5f57-a80d-69df174d56ae"
+        },
+        {
+          "type": "OPERATION",
+          "id": "5cb89be6-d0aa-588c-8dc6-3c1f3bb2d78d"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3f19bfe6-a207-5ea8-9914-02fbaec8ae08"
+        },
+        {
+          "type": "OPERATION",
+          "id": "b6ed54ef-fd04-54e0-92e7-961d10a3fe8e"
+        },
+        {
+          "type": "OPERATION",
+          "id": "15454e86-f271-59f6-ae6f-0120acac6ba7"
+        },
+        {
+          "type": "OPERATION",
+          "id": "84241fdd-b22f-5111-a257-5918553b9ccf"
+        },
+        {
+          "type": "OPERATION",
+          "id": "74b38adb-b47d-5ab8-b26b-e3160a1311b3"
+        },
+        {
+          "type": "OPERATION",
+          "id": "a87ae461-83ea-5736-864e-d38033554f2c"
+        },
+        {
+          "type": "OPERATION",
+          "id": "0a52cfca-84e9-52df-bec7-37c5b8ad9e6f"
+        },
+        {
+          "type": "OPERATION",
+          "id": "ee02be42-dda6-5937-aa67-1910f94dacbc"
+        },
+        {
+          "type": "OPERATION",
+          "id": "880ab562-4fe3-52e5-9f37-508e60e20fab"
+        },
+        {
+          "type": "OPERATION",
+          "id": "1ee0c1ff-eb2a-5cee-b978-b046e468e318"
+        },
+        {
+          "type": "OPERATION",
+          "id": "801bbaff-95ec-5ca6-ba37-31e8b6b64c1a"
+        },
+        {
+          "type": "OPERATION",
+          "id": "6b2fcecb-5e00-5e89-ab8d-59f3791e91df"
+        },
+        {
+          "type": "OPERATION",
+          "id": "e9a6c4ea-8ab7-5a4e-92bd-fd1185f94a85"
+        },
+        {
+          "type": "OPERATION",
+          "id": "12b39c8c-80bd-56d5-a405-b3e7ef1bef35"
+        },
+        {
+          "type": "OPERATION",
+          "id": "b5abf6bf-8b77-533b-ab66-1a3026aa777a"
+        },
+        {
+          "type": "OPERATION",
+          "id": "691fe48d-13a1-5490-9053-f9f3beff765d"
+        },
+        {
+          "type": "OPERATION",
+          "id": "68dfd718-f9e7-5ef2-9337-120fafdf2174"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8674eb23-8337-5217-b49e-5849a1349417"
+        },
+        {
+          "type": "OPERATION",
+          "id": "96d55b54-b4c7-5931-9235-44e359e99414"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8cae495b-f626-5340-a811-87de1bea1919"
+        },
+        {
+          "type": "OPERATION",
+          "id": "702374d0-14ee-5cc4-bb40-8557bb8aae19"
+        },
+        {
+          "type": "OPERATION",
+          "id": "21aafdc4-6813-5490-acde-6342d9c176a7"
+        },
+        {
+          "type": "OPERATION",
+          "id": "c40a8754-222c-553b-85ed-889daf6e9429"
+        },
+        {
+          "type": "OPERATION",
+          "id": "67705884-2b0e-5a07-97e0-6999a288ca7a"
+        },
+        {
+          "type": "OPERATION",
+          "id": "78341535-7406-5a48-a172-7838df52d49b"
+        },
+        {
+          "type": "OPERATION",
+          "id": "645e7536-7b22-5a3c-8d69-ba4bc2ac3d51"
+        },
+        {
+          "type": "OPERATION",
+          "id": "f346f7b4-3ebf-5729-a098-4478c1b90247"
+        },
+        {
+          "type": "OPERATION",
+          "id": "0be881f7-1b6d-5112-95a8-0287cb94b62e"
+        },
+        {
+          "type": "OPERATION",
+          "id": "0549943a-37ab-55a0-9fdb-6f7622b39e91"
+        },
+        {
+          "type": "OPERATION",
+          "id": "4c4a00c0-d455-59c7-bf94-21612fd61c6c"
+        },
+        {
+          "type": "OPERATION",
+          "id": "23b4008b-5ac9-544c-9cc7-83d1f2a2f5aa"
+        },
+        {
+          "type": "OPERATION",
+          "id": "c80c30c7-dc05-59f9-9455-a7b687b7bdf8"
+        },
+        {
+          "type": "OPERATION",
+          "id": "f965c262-4e47-5f1c-bf6a-0698a41f5b31"
+        }
+      ]
+    },
+    {
+      "id": "6fc947b5-9927-55f4-b515-1660accb0635",
+      "name": "SchemaExtension",
+      "entityCategory": "JOB_OR_WORKFLOW",
+      "entitySubCategories": [
+        "CHILD_RESOURCE",
+        "EPHEMERAL"
+      ],
+      "overview": "A schema extension adds custom object classes and attributes to the Active Directory schema of an AWS Managed Microsoft AD directory. You supply the changes as an LDIF script, and the service applies them because customers cannot modify the schema directly.\n\nSchema extensions help you run directory-aware applications that rely on attributes or classes beyond the core schema. Common uses include migrating enterprise applications to AWS and supporting single sign-on integrations.\n\nEach extension runs as a tracked task with a status history. The service validates the script, can take a directory snapshot first, applies the change to one isolated domain controller, then replicates it. You can cancel a task until replication begins. In multi-Region deployments, changes made in the primary Region apply to all replicated Regions. Added classes and attributes cannot be deleted, only disabled, so testing changes outside production first is recommended.",
+      "identifiers": {},
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "fa63ed41-4e4d-540f-9814-0086acdf44ee"
+        },
+        {
+          "type": "OPERATION",
+          "id": "5b45ce32-c35c-54ba-ad2c-f14cac522614"
+        },
+        {
+          "type": "OPERATION",
+          "id": "c36feb7a-eead-5a49-9617-aceb59adf089"
+        }
+      ]
+    },
+    {
+      "id": "079d8873-a308-52ea-b261-6acafbb0a99a",
+      "name": "Snapshot",
+      "entityCategory": "DATA_STORE",
+      "entitySubCategories": [
+        "POINT_IN_TIME_COPY",
+        "CHILD_RESOURCE"
+      ],
+      "overview": "A directory snapshot is a point-in-time copy of the data in an AWS Managed Microsoft AD or Simple AD directory. You use it to return the directory to the state it was in when the snapshot was taken.\n\nThe service takes snapshots automatically each day. You can also take a few manual snapshots of your own, such as before a major change. Each snapshot is tied to the directory it was created from and can restore only that directory.\n\nRestoring a snapshot moves the directory back in time and overwrites every change made after the snapshot was taken. The directory's domain controllers and DNS servers are offline until the restore finishes. Snapshots older than 180 days cannot be used for a restore.",
+      "identifiers": {},
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "34617c32-3411-58d9-becc-dbce80c8b605"
+        },
+        {
+          "type": "OPERATION",
+          "id": "60be7544-bcf4-5198-95f1-accb04c8c456"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3c57aff4-33fd-510e-867c-6cdb4fbb99ca"
+        },
+        {
+          "type": "OPERATION",
+          "id": "64c65cac-efaf-5b4a-9126-99e61c156533"
+        }
+      ]
+    },
+    {
+      "id": "7bb00e8e-c1d0-565d-aeaa-e8b9f5021c69",
+      "name": "Trust",
+      "entityCategory": "IDENTITY",
+      "entitySubCategories": [
+        "CHILD_RESOURCE"
+      ],
+      "overview": "A trust links an AWS Managed Microsoft AD directory with another Active Directory domain or forest. The other side can be a self-managed directory, on premises or on Amazon EC2, or another AWS Managed Microsoft AD directory. Users from a trusted domain can then authenticate with their existing credentials and reach resources they are granted in the trusting domain.\n\nTrusts can be forest or external, and one-way incoming, one-way outgoing, or two-way. Forest trusts are transitive and work with both Kerberos and NTLM authentication. Optional selective authentication limits cross-trust authentication to explicitly permitted users. Each trust reports a status and reason that help troubleshoot DNS, network, or password issues.\n\nTrusts help organizations use existing corporate identities with directory-aware AWS services, such as Amazon RDS, Amazon FSx, and Amazon WorkSpaces. In multi-Region directories, trusts are managed in the primary Region and applied to all replicated Regions.",
+      "identifiers": {},
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "cbc59ea6-e30c-5cad-a31f-d8474a808eea"
+        },
+        {
+          "type": "OPERATION",
+          "id": "bdc31f2c-b147-5476-9728-29f5c9a3727c"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3316c743-3a0c-5eb0-806f-37ec6586dcc7"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3de7571e-fc8b-57d5-bd39-60918644ebba"
+        },
+        {
+          "type": "OPERATION",
+          "id": "6ec88d92-d6dc-59ad-a791-c0339dd2a1ee"
+        }
+      ]
+    }
+  ],
+  "mitigations": [
+    {
+      "id": "4b57d6d8-9cb5-5709-9c3d-7aeda3be7080",
+      "alias": "Mitigation.DIRECTORY-SERVICE.1",
+      "statement": "AWS Directory Service service API calls on a governed VPC network should only be made against trusted resources",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "AWS Directory Service API calls from your VPCs can target directories in another account. Restricting those calls to resources owned by your organization or by AWS services acting on your behalf helps enforce the resource perimeter on your network.",
+          "mitigationGoalId": "1953369d-27e3-42eb-aa78-cad921548bba"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "1953369d-27e3-42eb-aa78-cad921548bba"
+        },
+        {
+          "type": "THREAT",
+          "id": "793d4815-4b83-585a-b3b2-cd0a6b47c55b"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "6b1764d9-817a-5037-94c6-5d54270edd7d"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "9de290c1-668a-5e9c-85d2-2b0a59ff57a3"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:52Z",
+      "lastUpdateTime": "2026-12-16T06:04:19Z"
+    },
+    {
+      "id": "49c0cfb3-da3b-5728-9f7f-75953fec546a",
+      "alias": "Mitigation.DIRECTORY-SERVICE.2",
+      "statement": "AWS Directory Service service API calls on a governed VPC network should only be made by trusted identities",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "AWS Directory Service API calls from your VPCs can be made by identities outside your organization. Restricting those calls to principals in your organization and AWS services acting on your behalf enforces the identity perimeter on your network.",
+          "mitigationGoalId": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        },
+        {
+          "type": "THREAT",
+          "id": "519a0f8f-aee5-56e2-a3c8-f864fb608532"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "0d14823d-82d3-5e84-a1c5-d63622d1c556"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "9496ac3c-94dd-5b25-a98d-f414779452c1"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:52Z",
+      "lastUpdateTime": "2026-12-11T09:45:52Z"
+    },
+    {
+      "id": "022b5fd3-5d89-598a-a2ef-790936b4022a",
+      "alias": "Mitigation.DIRECTORY-SERVICE.AdAssessment.1",
+      "statement": "An AWS Directory Service AD assessment should be associated only with security groups whose inbound and outbound rules restrict traffic to only the required sources, destinations, protocols, and ports",
+      "configurationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "StartADAssessment",
+          "paths": [
+            {
+              "path": "$.AssessmentConfiguration.SecurityGroupIds[*]"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "DescribeADAssessment",
+          "paths": [
+            {
+              "path": "$.AssessmentId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "For a pre-join AD assessment, you can supply a security group through `$.AssessmentConfiguration.SecurityGroupIds[*]` instead of the group AWS attaches by default to the assessment's network interfaces in your VPC subnets. Restricting the inbound and outbound rules to the required sources, destinations, protocols, and ports helps reduce the network exposure of your AD assessment.",
+          "mitigationGoalId": "d65d7ed8-be3b-43dc-8d1c-ea91fd79b3ab"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fe5e8a8f-2925-5284-be3e-58420b0688ac"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "d65d7ed8-be3b-43dc-8d1c-ea91fd79b3ab"
+        },
+        {
+          "type": "THREAT",
+          "id": "00696982-fa41-57d3-97c3-d327a5a29388"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "2127fc0f-aaaf-5322-8ea7-bb29312a7745"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "bbc88bcc-1574-55a3-ace5-e902bfbbdf1e"
+        }
+      ],
+      "createTime": "2026-12-11T09:46:01Z",
+      "lastUpdateTime": "2026-12-11T09:46:01Z"
+    },
+    {
+      "id": "39e846de-7032-5c98-9708-55952f2a7359",
+      "alias": "Mitigation.DIRECTORY-SERVICE.Directory.1",
+      "statement": "An AWS Directory Service directory should be configured to send domain controller security logs to CloudWatch Logs",
+      "configurationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "CreateLogSubscription",
+          "paths": [
+            {
+              "path": "$.LogGroupName"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "ListLogSubscriptions",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "For AWS Managed Microsoft AD, your directory records Windows security audit events in domain controller security logs, and its log subscription controls their delivery. Sending those logs to CloudWatch Logs provides security-relevant visibility for audit trails, access monitoring, or error detection.",
+          "mitigationGoalId": "00dc2734-0e9a-4633-8feb-4556ed569065"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "00dc2734-0e9a-4633-8feb-4556ed569065"
+        },
+        {
+          "type": "THREAT",
+          "id": "36982fa1-ebc4-520b-ad0f-e62d3eb5df72"
+        },
+        {
+          "type": "THREAT",
+          "id": "61a95c56-a252-52b4-8e62-15e7448771c3"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "3114ac1c-63be-5df4-8d7e-67be79a9cb03"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "d9476677-c2e6-5e13-b26b-3de87482bfec"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-18T14:48:33Z"
+    },
+    {
+      "id": "14ac9967-df83-5e6c-812b-6d191a044b5f",
+      "alias": "Mitigation.DIRECTORY-SERVICE.Directory.2",
+      "statement": "An AWS Directory Service directory should be placed only in private subnets",
+      "configurationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "AddRegion",
+          "paths": [
+            {
+              "path": "$.VPCSettings.SubnetIds[*]"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "ConnectDirectory",
+          "paths": [
+            {
+              "path": "$.ConnectSettings.SubnetIds[*]"
+            },
+            {
+              "path": "$.NetworkType"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "CreateDirectory",
+          "paths": [
+            {
+              "path": "$.NetworkType"
+            },
+            {
+              "path": "$.VpcSettings.SubnetIds[*]"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "CreateMicrosoftAD",
+          "paths": [
+            {
+              "path": "$.NetworkType"
+            },
+            {
+              "path": "$.VpcSettings.SubnetIds[*]"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "UpdateDirectorySetup",
+          "paths": [
+            {
+              "path": "$.NetworkUpdateSettings.NetworkType"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "DescribeDirectories",
+          "paths": [
+            {
+              "path": "$.DirectoryIds[*]"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "DescribeDomainControllers",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "DescribeRegions",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "The request parameters `$.VpcSettings.SubnetIds[*]` on `CreateMicrosoftAD` and `CreateDirectory`, `$.ConnectSettings.SubnetIds[*]` on `ConnectDirectory`, and `$.VPCSettings.SubnetIds[*]` on `AddRegion` select the subnets where AWS Directory Service creates the elastic network interfaces of your directory's domain controllers or AD Connector servers. Private subnet placement helps prevent direct internet routing to your directory's network interfaces, reducing their network exposure.",
+          "mitigationGoalId": "24c9a5be-64be-4403-aefb-b6decc3dfde7"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "24c9a5be-64be-4403-aefb-b6decc3dfde7"
+        },
+        {
+          "type": "THREAT",
+          "id": "1fc7fc85-1a46-5b4e-b0bf-e2cd7360cf0a"
+        },
+        {
+          "type": "THREAT",
+          "id": "41b5d49e-59ce-523d-9bfc-18a89dd03264"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "3084c6f1-1041-5e41-870f-d167e558a1fd"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "71af8f7a-3f74-55df-bf35-a8f83a76f277"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "9ab98b9f-91dd-51d8-b0b5-aa9fcbe359f9"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T06:04:23Z"
+    },
+    {
+      "id": "28a875c9-9740-5893-9b7b-43f39d858178",
+      "alias": "Mitigation.DIRECTORY-SERVICE.Directory.3",
+      "statement": "IAM principals should be restricted to accessing only trusted AWS Directory Service directory resources",
+      "configurationRequestParameters": [
+        {
+          "service": "organizations",
+          "operation": "AttachPolicy",
+          "paths": [
+            {
+              "path": "$.PolicyId"
+            },
+            {
+              "path": "$.TargetId"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "CreatePolicy",
+          "paths": [
+            {
+              "path": "$.Content"
+            },
+            {
+              "path": "$.Type"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "UpdatePolicy",
+          "paths": [
+            {
+              "path": "$.Content"
+            },
+            {
+              "path": "$.PolicyId"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "organizations",
+          "operation": "DescribePolicy",
+          "paths": [
+            {
+              "path": "$.PolicyId"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "ListPolicies",
+          "paths": [
+            {
+              "path": "$.Filter"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "ListPoliciesForTarget",
+          "paths": [
+            {
+              "path": "$.Filter"
+            },
+            {
+              "path": "$.TargetId"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "ListTargetsForPolicy",
+          "paths": [
+            {
+              "path": "$.PolicyId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "A directory share on an AWS Managed Microsoft AD directory in another account can grant your principals use of that directory from your account. With the `HANDSHAKE` share method, the shared directory becomes usable in your account only after one of your principals calls `AcceptSharedDirectory`. The resource perimeter helps restrict your identities to resources owned by your organization or by AWS services acting on your behalf.",
+          "mitigationGoalId": "3cd86b64-cc3b-4b81-b2e2-7007230c56c5"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "3cd86b64-cc3b-4b81-b2e2-7007230c56c5"
+        },
+        {
+          "type": "THREAT",
+          "id": "52cada51-efd5-52be-a096-ebe2b28b656e"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "137fe90a-574d-5050-b091-644ae6a5b033"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "413b550f-0ca6-54ec-b01c-37cf9fc342ad"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "eaa46feb-49f3-5b32-a301-ee0df08d2378"
+        }
+      ],
+      "createTime": "2026-12-16T16:17:56Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "786c9a29-768b-5e8f-9032-d8a68650779b",
+      "alias": "Mitigation.DIRECTORY-SERVICE.Directory.4",
+      "statement": "An AWS Directory Service directory should use AWS Directory Service Data integrated with AWS IAM",
+      "configurationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "EnableDirectoryDataAccess",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "DescribeDirectoryDataAccess",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your AWS Managed Microsoft AD directory authenticates administrators who manage its users and groups with Active Directory credentials, such as the Admin account password. AWS Directory Service also supports AWS Directory Service Data integrated with AWS IAM for these administrators.",
+          "mitigationGoalId": "4d8aef1c-bb5c-4600-be50-196372a26a4f"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "4d8aef1c-bb5c-4600-be50-196372a26a4f"
+        },
+        {
+          "type": "THREAT",
+          "id": "dcb49c51-3ccc-525b-a9ff-b9a8882f8f87"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "99b1c461-fac0-5160-8a4b-b6394a4e7832"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-18T14:48:33Z"
+    },
+    {
+      "id": "5c7d1c01-7f8a-5ab4-b050-2e82a467130b",
+      "alias": "Mitigation.DIRECTORY-SERVICE.Directory.5",
+      "statement": "An AWS Directory Service directory should be replicated to at least one other AWS Region",
+      "configurationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "AddRegion",
+          "paths": [
+            {
+              "path": "$.RegionName"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "DescribeDirectories",
+          "paths": [
+            {
+              "path": "$.DirectoryIds[*]"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "DescribeRegions",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Multi-Region replication, available only for the Enterprise Edition of AWS Managed Microsoft AD, copies your directory data to domain controllers in an additional AWS Region. Automated replication of that data to a different AWS Region supports multi-Region resiliency.",
+          "mitigationGoalId": "61d5c038-a15d-41b0-b75f-f35c8ddb43ce"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "61d5c038-a15d-41b0-b75f-f35c8ddb43ce"
+        },
+        {
+          "type": "THREAT",
+          "id": "9412a6c8-5a67-5704-a3bd-092de99bf055"
+        },
+        {
+          "type": "THREAT",
+          "id": "cefd9110-420a-598a-b3df-6fd77529f393"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "cd529724-5ed6-5b20-8bcc-0e7dc03921af"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "89dea14d-b36b-5a5d-bf59-6bbd94d7939a",
+      "alias": "Mitigation.DIRECTORY-SERVICE.Directory.6",
+      "statement": "An AWS Directory Service directory should be accessed only by trusted identities",
+      "configurationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "ShareDirectory",
+          "paths": [
+            {
+              "path": "$.ShareMethod"
+            },
+            {
+              "path": "$.ShareTarget.Id"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "UnshareDirectory",
+          "paths": [
+            {
+              "path": "$.UnshareTarget.Id"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "DescribeSharedDirectories",
+          "paths": [
+            {
+              "path": "$.OwnerDirectoryId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "For AWS Managed Microsoft AD, an AWS Directory Service directory supports directory sharing that specifies which AWS accounts can access it. The identity perimeter helps restrict access to your directories to principals in your organization and AWS services acting on your behalf.",
+          "mitigationGoalId": "68baec3f-103a-455b-93ea-1af74ccc1ff8"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "68baec3f-103a-455b-93ea-1af74ccc1ff8"
+        },
+        {
+          "type": "THREAT",
+          "id": "4a63d75e-3069-5618-99e0-2f1d917fb10e"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "5d6c2a68-7ac0-57e6-ba9e-33dcb7aa1d87"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "c7009397-a030-538c-9f7e-770df4eb47ef"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "f540678b-332b-5506-a698-42d940186788"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "b7fcf930-9bf9-57a6-b964-1488c077d8d7",
+      "alias": "Mitigation.DIRECTORY-SERVICE.Directory.7",
+      "statement": "An AWS Directory Service directory should use client-side LDAPS to require encryption of data in transit",
+      "configurationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "EnableLDAPS",
+          "paths": [
+            {
+              "path": "$.Type"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "UpdateSettings",
+          "paths": [
+            {
+              "path": "$.Settings[*].Name"
+            },
+            {
+              "path": "$.Settings[*].Value"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "DescribeLDAPSSettings",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "DescribeSettings",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "For AWS Managed Microsoft AD and AD Connector, turning on client-side LDAPS for your AWS Directory Service directory by calling `EnableLDAPS` moves LDAP traffic between AWS applications and your self-managed Active Directory from port 389 to SSL/TLS on TCP port 636. Choosing client-side LDAPS helps protect your identity data in transit, because AWS application LDAP traffic then has no fallback to port 389.",
+          "mitigationGoalId": "72f10f7e-8d1e-4b6d-939a-1338cf05c8fd"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "72f10f7e-8d1e-4b6d-939a-1338cf05c8fd"
+        },
+        {
+          "type": "THREAT",
+          "id": "4b32d32e-5a77-5eee-9591-976951ffa138"
+        },
+        {
+          "type": "THREAT",
+          "id": "5ca9a996-c119-5851-9ec2-084949036c2d"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "4d7ec381-4fb2-5fa4-9110-eaaa9367b1da"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "8f56039b-da13-577e-ad5e-af713ada14a5"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-18T14:48:33Z"
+    },
+    {
+      "id": "fea89bf0-cae3-5a5f-96ad-b8f5ff81a146",
+      "alias": "Mitigation.DIRECTORY-SERVICE.Directory.8",
+      "statement": "An AWS Directory Service directory should be tagged with information that describes the owner and purpose",
+      "configurationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "AddTagsToResource",
+          "paths": [
+            {
+              "path": "$.Tags[*].Key"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "ConnectDirectory",
+          "paths": [
+            {
+              "path": "$.Tags[*].Key"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "CreateDirectory",
+          "paths": [
+            {
+              "path": "$.Tags[*].Key"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "CreateHybridAD",
+          "paths": [
+            {
+              "path": "$.Tags[*].Key"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "CreateMicrosoftAD",
+          "paths": [
+            {
+              "path": "$.Tags[*].Key"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "ListTagsForResource",
+          "paths": [
+            {
+              "path": "$.ResourceId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "You tag your directory with `$.Tags[*].Key`, the tag keys of a list of key-value pairs, when you call `CreateMicrosoftAD`, `CreateDirectory`, `ConnectDirectory` or `CreateHybridAD`, or later through `AddTagsToResource`. Owner and purpose tags help track ownership and the business function each directory supports.",
+          "mitigationGoalId": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        },
+        {
+          "type": "THREAT",
+          "id": "b78cbdac-4a5c-5e60-87ec-014578f2b390"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "4f5d76b5-05b9-5541-90c9-2dc794be500c"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "7d5e7e4a-d0d6-5f78-9151-7f1885ecf96a"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "85d5c46d-19c4-50a8-bf96-cb84fbd21894"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "df57d98d-0d8b-587f-b816-97a829123573",
+      "alias": "Mitigation.DIRECTORY-SERVICE.Directory.9",
+      "statement": "An AWS Directory Service directory should be associated only with security groups whose inbound and outbound rules restrict traffic to only the required sources, destinations, protocols, and ports",
+      "configurationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "AddIpRoutes",
+          "paths": [
+            {
+              "path": "$.UpdateSecurityGroupForDirectoryControllers"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "DescribeDirectories",
+          "paths": [
+            {
+              "path": "$.DirectoryIds[*]"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "AWS Directory Service creates a directory security group in your VPC and attaches it to the ETH1 elastic network interfaces of your domain controllers or AD Connector. Restricting the inbound and outbound rules to the required sources, destinations, protocols, and ports helps reduce the network exposure of your directory.",
+          "mitigationGoalId": "d65d7ed8-be3b-43dc-8d1c-ea91fd79b3ab"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "d65d7ed8-be3b-43dc-8d1c-ea91fd79b3ab"
+        },
+        {
+          "type": "THREAT",
+          "id": "1e7dcea1-e527-58b5-a6b4-46c97162e428"
+        },
+        {
+          "type": "THREAT",
+          "id": "292dea76-a6be-5ae7-9759-0aec1256efd6"
+        },
+        {
+          "type": "THREAT",
+          "id": "52b8dbfb-ff57-5949-beb7-9da114f0b877"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "1725e5ea-8659-57bf-8758-232ad6598ff1"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "fe29c835-2937-589f-b880-93d9baa70c8e"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    }
+  ],
+  "threats": [
+    {
+      "id": "519a0f8f-aee5-56e2-a3c8-f864fb608532",
+      "alias": "Threat.DIRECTORY-SERVICE.1",
+      "source": "Untrusted IAM principal",
+      "prerequisites": "operating from a governed VPC network",
+      "threatAction": "can use the governed VPC network to make AWS Directory Service service API calls",
+      "requestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "CreateComputer",
+          "paths": [
+            {
+              "path": "$.ComputerAttributes[*].Value"
+            },
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "StartSchemaExtension",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            },
+            {
+              "path": "$.LdifContent"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "AWS Directory Service is reachable from your VPC through an interface VPC endpoint (powered by AWS PrivateLink). An IAM principal from outside your organization can use that network path to make AWS Directory Service API calls with its own credentials.",
+          "potentialThreatId": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "49c0cfb3-da3b-5728-9f7f-75953fec546a"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1537",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:52Z",
+      "lastUpdateTime": "2026-12-11T09:45:52Z"
+    },
+    {
+      "id": "793d4815-4b83-585a-b3b2-cd0a6b47c55b",
+      "alias": "Threat.DIRECTORY-SERVICE.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions on untrusted AWS Directory Service resources",
+      "threatAction": "can interact with those untrusted resources from a governed VPC network",
+      "requestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "CreateComputer",
+          "paths": [
+            {
+              "path": "$.ComputerAttributes[*].Value"
+            },
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "RegisterCertificate",
+          "paths": [
+            {
+              "path": "$.CertificateData"
+            },
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "StartSchemaExtension",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            },
+            {
+              "path": "$.LdifContent"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "AWS Directory Service API calls from your VPCs can target resources in another account. From your VPCs, an IAM principal with permissions on such a resource can send it your data through operations such as `StartSchemaExtension` and `CreateComputer`.",
+          "potentialThreatId": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "4b57d6d8-9cb5-5709-9c3d-7aeda3be7080"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1537",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:52Z",
+      "lastUpdateTime": "2026-12-11T09:45:52Z"
+    },
+    {
+      "id": "00696982-fa41-57d3-97c3-d327a5a29388",
+      "alias": "Threat.DIRECTORY-SERVICE.AdAssessment.1",
+      "source": "Threat actor",
+      "prerequisites": "with control of an AWS Directory Service AD assessment configured with overly permissive outbound security group rules",
+      "threatAction": "can use the AD assessment to interact with ungoverned network destinations",
+      "requestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "StartADAssessment",
+          "paths": [
+            {
+              "path": "$.AssessmentConfiguration.CustomerDnsIps[*]"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "The outbound rules of the security group you specify for an AD assessment, or of its AWS-created default security group, govern connections from the network interfaces the assessment creates in your subnets. Where those rules permit an unrestricted destination range, a threat actor controlling the AD assessment can use it to interact with ungoverned network destinations.",
+          "potentialThreatId": "e1277a0c-00f6-479e-a30b-ab934f9db7d3"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fe5e8a8f-2925-5284-be3e-58420b0688ac"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "e1277a0c-00f6-479e-a30b-ab934f9db7d3"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "022b5fd3-5d89-598a-a2ef-790936b4022a"
+        }
+      ],
+      "createTime": "2026-12-11T09:46:01Z",
+      "lastUpdateTime": "2026-12-16T06:04:30Z"
+    },
+    {
+      "id": "cefd9110-420a-598a-b3df-6fd77529f393",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.1",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to delete an AWS Directory Service directory",
+      "threatAction": "can delete the directory and the users, groups and other directory objects that the directory contains",
+      "requestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "DeleteDirectory",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "For AWS Managed Microsoft AD and Simple AD, an AWS Directory Service directory holds your users, groups and other directory objects. An IAM principal with permission to delete the directory can delete that data along with it through the `DeleteDirectory` operation, without permissions such as `ds:AccessDSData` or Active Directory rights to delete those objects.",
+          "potentialThreatId": "0ab27868-c274-4527-93ff-f32b4d52baa7"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "0ab27868-c274-4527-93ff-f32b4d52baa7"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "6ed0b82c-e261-4e85-9982-edee0c904aea"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "c6f8e2b4-7d9a-4f3c-8e5b-2a7d9c1e4f6a"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "5c7d1c01-7f8a-5ab4-b050-2e82a467130b"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1485",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1490",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-16T06:04:23Z",
+      "lastUpdateTime": "2026-12-18T14:48:33Z"
+    },
+    {
+      "id": "9412a6c8-5a67-5704-a3bd-092de99bf055",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to delete an AWS Directory Service directory",
+      "threatAction": "can delete the directory",
+      "requestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "DeleteDirectory",
+          "paths": [
+            {
+              "path": "$.DirectoryId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal with permissions to delete an AWS Directory Service directory can call `DeleteDirectory`. That call deletes the directory and, for AWS Managed Microsoft AD and Simple AD, ends sign-in with directory credentials on instances joined to it.",
+          "potentialThreatId": "0cf6b1bb-06f9-4661-ae24-6511b9eb5013"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "0cf6b1bb-06f9-4661-ae24-6511b9eb5013"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d9e7f4c8-5a6b-4e3d-8c9f-2e7b1a4f6c8d"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "c6f8e2b4-7d9a-4f3c-8e5b-2a7d9c1e4f6a"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "f3a8e9d1-6c4b-4e7f-9a2d-5b8c3e1f6a9b"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "5c7d1c01-7f8a-5ab4-b050-2e82a467130b"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1489",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1490",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1531",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-16T06:04:23Z",
+      "lastUpdateTime": "2026-12-18T14:48:33Z"
+    },
+    {
+      "id": "b78cbdac-4a5c-5e60-87ec-014578f2b390",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.3",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create or modify an AWS Directory Service directory",
+      "threatAction": "can configure the directory without required tagging information",
+      "requestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "ConnectDirectory",
+          "paths": [
+            {
+              "path": "$.Tags[*].Key"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "CreateDirectory",
+          "paths": [
+            {
+              "path": "$.Tags[*].Key"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "CreateHybridAD",
+          "paths": [
+            {
+              "path": "$.Tags[*].Key"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "CreateMicrosoftAD",
+          "paths": [
+            {
+              "path": "$.Tags[*].Key"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "RemoveTagsFromResource",
+          "paths": [
+            {
+              "path": "$.TagKeys[*]"
+            }
+          ]
+        },
+        {
+          "service": "resource-groups-tagging-api",
+          "operation": "UntagResources",
+          "paths": [
+            {
+              "path": "$.TagKeys[*]"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal with permissions to create or modify an AWS Directory Service directory can omit the required tags, or remove them through `RemoveTagsFromResource`. A directory left without those tags still serves dependent AWS services and may fall outside ownership attribution, cost allocation, and compliance inventory.",
+          "potentialThreatId": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "fea89bf0-cae3-5a5f-96ad-b8f5ff81a146"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T06:04:23Z"
+    },
+    {
+      "id": "52cada51-efd5-52be-a096-ebe2b28b656e",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.4",
+      "source": "My IAM principal",
+      "prerequisites": "with IAM permissions on an untrusted AWS Directory Service directory",
+      "threatAction": "can interact with the untrusted directory, including sending data to it or receiving data from it",
+      "requestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "CreateComputer",
+          "paths": [
+            {
+              "path": "$.ComputerAttributes[*].Name"
+            },
+            {
+              "path": "$.ComputerAttributes[*].Value"
+            },
+            {
+              "path": "$.ComputerName"
+            },
+            {
+              "path": "$.DirectoryId"
+            },
+            {
+              "path": "$.Password"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An AWS Directory Service directory in an account outside your organization can grant your principals access through directory sharing with the `HANDSHAKE` method, which AWS Managed Microsoft AD provides. Once a principal in your account accepts the share, your principals can seamlessly join Amazon EC2 instances to that directory from your account. The seamless join needs `ds:CreateComputer` permission, and `CreateComputer` takes the directory identifier in `$.DirectoryId`, the computer name in `$.ComputerName` and a one-time password in `$.Password`.",
+          "potentialThreatId": "42fa0510-0f71-4807-99a8-5c66bb35ed3b"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "`ShareDirectory` allows you to share a directory with another account."
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "`AcceptSharedDirectory` does not currently support the `aws:ResourceOrgID` condition key for the `SharedDirectoryId` request parameter."
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "42fa0510-0f71-4807-99a8-5c66bb35ed3b"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "28a875c9-9740-5893-9b7b-43f39d858178"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1537",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-16T16:17:56Z",
+      "lastUpdateTime": "2026-12-18T14:48:33Z"
+    },
+    {
+      "id": "52b8dbfb-ff57-5949-beb7-9da114f0b877",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.5",
+      "source": "Threat actor",
+      "prerequisites": "who controls a VPC-connected resource in the same VPC as an AWS Directory Service directory",
+      "threatAction": "can interact with the directory's domain controller elastic network interfaces through overly permissive network rules and move laterally within the VPC",
+      "protocols": [
+        "LDAP",
+        "LDAPS",
+        "Kerberos",
+        "SMB",
+        "MS-RPC",
+        "DNS"
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "For AWS Managed Microsoft AD and Simple AD, your AWS Directory Service directory places domain controller elastic network interfaces in your VPC subnets. A threat actor controlling another resource in that VPC can reach those interfaces through overly permissive network rules and move laterally.",
+          "potentialThreatId": "6679ff32-c0e5-4f08-9bf0-e785ab2ce430"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "6679ff32-c0e5-4f08-9bf0-e785ab2ce430"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "934cb5b4-2bec-491d-9803-48717ca53bd4"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "df57d98d-0d8b-587f-b816-97a829123573"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1021",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-18T14:48:33Z"
+    },
+    {
+      "id": "292dea76-a6be-5ae7-9759-0aec1256efd6",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.6",
+      "source": "Threat actor",
+      "prerequisites": "with network access to an AWS Directory Service directory that permits traffic to services and administrative ports from unrestricted sources",
+      "threatAction": "can reach listening services and administrative ports on the directory",
+      "protocols": [
+        "LDAP",
+        "LDAPS",
+        "Kerberos",
+        "SMB",
+        "DNS",
+        "RPC"
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "For AWS Managed Microsoft AD and Simple AD, your AWS Directory Service directory's security group is attached to the domain controller network interfaces that the directory places in your VPC. An inbound rule permitting an unrestricted source range lets any host that can route to those interfaces reach their listening services and administrative ports.",
+          "potentialThreatId": "6c956efc-9ed9-487a-97ac-da3b154570b7"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "6c956efc-9ed9-487a-97ac-da3b154570b7"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "9a471928-c496-40c4-a2ff-747fa68de3fe"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "206f3f0b-eff5-4ef5-8160-3f1d91172e92"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "df57d98d-0d8b-587f-b816-97a829123573"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1046",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1087",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1069",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-18T14:48:33Z"
+    },
+    {
+      "id": "4a63d75e-3069-5618-99e0-2f1d917fb10e",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.7",
+      "source": "Untrusted IAM principal",
+      "prerequisites": "that has been granted access to my AWS Directory Service directory through directory sharing",
+      "threatAction": "can use my directory",
+      "requestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "AcceptSharedDirectory",
+          "paths": [
+            {
+              "path": "$."
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "CreateComputer",
+          "paths": [
+            {
+              "path": "$.ComputerName"
+            },
+            {
+              "path": "$.OrganizationalUnitDistinguishedName"
+            },
+            {
+              "path": "$.Password"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Directory sharing on your AWS Directory Service directory, a feature of AWS Managed Microsoft AD, can grant domain-join access to principals outside your organization by naming their AWS accounts. After accepting the share where required, those principals can call `CreateComputer` to add computer accounts to your AWS Managed Microsoft AD domain. The share can also let them join their Amazon RDS DB instances and Amazon FSx file systems to your domain.",
+          "potentialThreatId": "7fa4cdd4-d3cd-418c-8cec-ea25a0c174e2"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "`ShareDirectory` allows you to share a directory with another account."
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "7fa4cdd4-d3cd-418c-8cec-ea25a0c174e2"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "9a471928-c496-40c4-a2ff-747fa68de3fe"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "89dea14d-b36b-5a5d-bf59-6bbd94d7939a"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1199",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-18T14:48:33Z"
+    },
+    {
+      "id": "36982fa1-ebc4-520b-ad0f-e62d3eb5df72",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.8",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to use an AWS Directory Service directory",
+      "threatAction": "can interact with the directory without a record of their activities being persisted by log forwarding",
+      "protocols": [
+        "Kerberos",
+        "LDAP",
+        "LDAPS",
+        "SMB",
+        "MS-RPC"
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "When AWS Managed Microsoft AD log forwarding is not configured on your directory, no domain controller security logs are written by log forwarding to Amazon CloudWatch Logs. An IAM principal with permissions to use the directory can interact with the directory, leaving no record of those interactions persisted by log forwarding.",
+          "potentialThreatId": "b47c4676-64e7-4dfe-b944-508035ef6210"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "b47c4676-64e7-4dfe-b944-508035ef6210"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "39e846de-7032-5c98-9708-55952f2a7359"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "dcb49c51-3ccc-525b-a9ff-b9a8882f8f87",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.9",
+      "source": "Threat actor",
+      "prerequisites": "with knowledge of an AWS Directory Service directory that has been configured to use password-only Active Directory authentication over LDAP, Kerberos, or NTLM for the administrators who manage its users and groups",
+      "threatAction": "can take advantage of the weak authentication mechanism to access the directory",
+      "protocols": [
+        "LDAP",
+        "Kerberos",
+        "NTLM",
+        "SMB",
+        "HTTPS"
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your AWS Directory Service directory accepts password-only Active Directory authentication over LDAP, Kerberos, or NTLM from the administrators who manage its users and groups. A threat actor with network reach to your directory's domain controllers can authenticate as such an administrator with only a password over these protocols and access the directory.",
+          "potentialThreatId": "c583d067-7740-47f1-a482-3ed617c1ccb0"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "c583d067-7740-47f1-a482-3ed617c1ccb0"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "9a471928-c496-40c4-a2ff-747fa68de3fe"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "786c9a29-768b-5e8f-9032-d8a68650779b"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1078.001",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1078",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "4b32d32e-5a77-5eee-9591-976951ffa138",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.10",
+      "source": "Threat actor",
+      "prerequisites": "with permissions to configure AWS network-inspection resources that target the network interfaces used by the AWS Directory Service directory in a VPC, or to redirect traffic to or from those interfaces through an inspection appliance they control",
+      "threatAction": "can capture network traffic at the network interfaces used by the directory or at the redirected path, and read data in transit that has not been encrypted",
+      "requestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateFlowLogs",
+          "paths": [
+            {
+              "path": "$.DeliverCrossAccountRole"
+            },
+            {
+              "path": "$.LogDestination"
+            },
+            {
+              "path": "$.ResourceId[*]"
+            },
+            {
+              "path": "$.ResourceType"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "CreateRoute",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            },
+            {
+              "path": "$.destinationCidrBlock"
+            },
+            {
+              "path": "$.networkInterfaceId"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "CreateTransitGatewayRoute",
+          "paths": [
+            {
+              "path": "$.DestinationCidrBlock"
+            },
+            {
+              "path": "$.TransitGatewayAttachmentId"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyTransitGatewayVpcAttachment",
+          "paths": [
+            {
+              "path": "$.Options.ApplianceModeSupport"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ReplaceRoute",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            },
+            {
+              "path": "$.destinationCidrBlock"
+            },
+            {
+              "path": "$.networkInterfaceId"
+            }
+          ]
+        },
+        {
+          "service": "network-firewall",
+          "operation": "UpdateLoggingConfiguration",
+          "paths": [
+            {
+              "path": "$.LoggingConfiguration.LogDestinationConfigs[*].LogDestination{key}"
+            },
+            {
+              "path": "$.LoggingConfiguration.LogDestinationConfigs[*].LogType"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your directory's traffic in your VPC flows only through the directory network interfaces that AWS Directory Service creates in two of your subnets. Each directory network interface is a customer-visible elastic network interface that can be named as a flow log or route target.",
+          "potentialThreatId": "c86e41f4-b517-4a9d-8ee6-ade513783ee4"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "c86e41f4-b517-4a9d-8ee6-ade513783ee4"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "206f3f0b-eff5-4ef5-8160-3f1d91172e92"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "c7e2f8a1-9b3d-4f5c-a6e8-1d7b9c4f2e3a"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b7fcf930-9bf9-57a6-b964-1488c077d8d7"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1040",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "61a95c56-a252-52b4-8e62-15e7448771c3",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.11",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to modify an AWS Directory Service directory's log subscription",
+      "threatAction": "can disable domain controller security log forwarding for the log subscription",
+      "requestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "DeleteLogSubscription",
+          "paths": [
+            {
+              "path": "$."
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal with permissions to modify your AWS Directory Service directory's log subscription can call `DeleteLogSubscription` to delete the subscription. Deleting it stops the domain controller security logs you opted to forward from reaching CloudWatch Logs while directory authentication and account changes continue.",
+          "potentialThreatId": "d24ef03d-0580-4369-acad-0013230d6396"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "d24ef03d-0580-4369-acad-0013230d6396"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "39e846de-7032-5c98-9708-55952f2a7359"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1562.008",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "1e7dcea1-e527-58b5-a6b4-46c97162e428",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.12",
+      "source": "Threat actor",
+      "prerequisites": "with control of an AWS Directory Service directory configured with overly permissive outbound security group rules",
+      "threatAction": "can use the directory to interact with ungoverned network destinations",
+      "requestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "CreateConditionalForwarder",
+          "paths": [
+            {
+              "path": "$.DnsIpAddrs[*]"
+            },
+            {
+              "path": "$.DnsIpv6Addrs[*]"
+            },
+            {
+              "path": "$.RemoteDomainName"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "EnableRadius",
+          "paths": [
+            {
+              "path": "$.RadiusSettings.RadiusPort"
+            },
+            {
+              "path": "$.RadiusSettings.RadiusServersIpv6[*]"
+            },
+            {
+              "path": "$.RadiusSettings.RadiusServers[*]"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "UpdateConditionalForwarder",
+          "paths": [
+            {
+              "path": "$.DnsIpAddrs[*]"
+            },
+            {
+              "path": "$.DnsIpv6Addrs[*]"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "UpdateDirectorySetup",
+          "paths": [
+            {
+              "path": "$.NetworkUpdateSettings.CustomerDnsIpsV6[*]"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "UpdateRadius",
+          "paths": [
+            {
+              "path": "$.RadiusSettings.RadiusPort"
+            },
+            {
+              "path": "$.RadiusSettings.RadiusServersIpv6[*]"
+            },
+            {
+              "path": "$.RadiusSettings.RadiusServers[*]"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "The outbound rules of the security group that AWS Directory Service attaches to your directory's domain controller or AD Connector network interfaces in your VPC govern the connections those interfaces open. Where those rules permit an unrestricted destination range, a threat actor controlling the directory can use it to interact with ungoverned network destinations.",
+          "potentialThreatId": "e1277a0c-00f6-479e-a30b-ab934f9db7d3"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "e1277a0c-00f6-479e-a30b-ab934f9db7d3"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "df57d98d-0d8b-587f-b816-97a829123573"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1556.006",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1556.007",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "5ca9a996-c119-5851-9ec2-084949036c2d",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.13",
+      "source": "Threat actor",
+      "prerequisites": "with network adjacency to the connection path between clients and an AWS Directory Service directory that has not been configured to encrypt data in transit",
+      "threatAction": "can capture directory network traffic and read data in transit that has not been encrypted",
+      "protocols": [
+        "LDAP",
+        "SMB"
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Clients and AWS applications send LDAP requests on port 389 to your AWS Directory Service directory or through it to your self-managed Active Directory. A network-adjacent threat actor can capture unencrypted LDAP traffic and read the content of the requests and responses it carries.",
+          "potentialThreatId": "e93c30e2-77cc-4a96-836e-b1562a0320f3"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "e93c30e2-77cc-4a96-836e-b1562a0320f3"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "206f3f0b-eff5-4ef5-8160-3f1d91172e92"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b7fcf930-9bf9-57a6-b964-1488c077d8d7"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1040",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "1fc7fc85-1a46-5b4e-b0bf-e2cd7360cf0a",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.14",
+      "source": "Threat actor",
+      "prerequisites": "who can control the outbound connections of an AWS Directory Service directory that is attached to a subnet with a route to an internet gateway",
+      "threatAction": "can send the directory's outbound traffic directly to the public internet instead of through a governed network egress path",
+      "requestParameters": [
+        {
+          "service": "directory-service",
+          "operation": "CreateConditionalForwarder",
+          "paths": [
+            {
+              "path": "$.DnsIpv6Addrs[*]"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "EnableRadius",
+          "paths": [
+            {
+              "path": "$.RadiusSettings.RadiusServersIpv6[*]"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "UpdateConditionalForwarder",
+          "paths": [
+            {
+              "path": "$.DnsIpv6Addrs[*]"
+            }
+          ]
+        },
+        {
+          "service": "directory-service",
+          "operation": "UpdateRadius",
+          "paths": [
+            {
+              "path": "$.RadiusSettings.RadiusServersIpv6[*]"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Your directory is placed, with the network interfaces that carry its connections to the DNS servers you set through `$.DnsIpv6Addrs[*]` and, for AWS Managed Microsoft AD and AD Connector, to the RADIUS servers you set through `$.RadiusSettings.RadiusServersIpv6[*]`, in the subnets you specify. Where those subnets route to an internet gateway, your directory's connections can reach the public internet directly when those interfaces have a public IP address.",
+          "potentialThreatId": "ee6e01c1-e379-4940-8452-63714e02a4d9"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "ee6e01c1-e379-4940-8452-63714e02a4d9"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "14ac9967-df83-5e6c-812b-6d191a044b5f"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-24T14:29:18Z"
+    },
+    {
+      "id": "41b5d49e-59ce-523d-9bfc-18a89dd03264",
+      "alias": "Threat.DIRECTORY-SERVICE.Directory.15",
+      "source": "Threat actor",
+      "prerequisites": "with access to an AWS Directory Service directory",
+      "threatAction": "can submit a volume of requests that exceeds the capacity of the directory or the network it is connected to",
+      "protocols": [
+        "LDAP",
+        "LDAPS",
+        "Kerberos",
+        "DNS",
+        "SMB",
+        "MS-RPC"
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "For AWS Managed Microsoft AD and Simple AD, each domain controller of your AWS Directory Service directory receives LDAP, Kerberos, and DNS requests through a network interface in your subnet and has finite capacity. A threat actor who can reach it can send request volume that exhausts that capacity or the network it connects to.",
+          "potentialThreatId": "ef0ac04c-5507-45a6-855d-c3cecc5b3163"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "ef0ac04c-5507-45a6-855d-c3cecc5b3163"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "461973c2-7ecc-4acb-9550-39329e7b07f8"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b7d9e3f5-8c6a-4f2d-9e7b-3a8c1e5f7d9b"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "14ac9967-df83-5e6c-812b-6d191a044b5f"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1499.002",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1498.001",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1499.003",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-18T14:48:33Z"
+    }
+  ],
+  "implementations": [
+    {
+      "id": "6b1764d9-817a-5037-94c6-5d54270edd7d",
+      "alias": "Implementation.DIRECTORY-SERVICE.1",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:ResourceOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:ResourceAccount"
+                    },
+                    {
+                      "key": "aws:ResourceOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends using your VPC endpoint policy to govern AWS Directory Service API calls made through the endpoint with the `aws:ResourceOrgID` condition key. As a result, calls to AWS Directory Service resources outside your organization are restricted, while AWS services acting on your behalf (`aws:PrincipalIsAWSService`) remain exempt.",
+          "mitigationId": "4b57d6d8-9cb5-5709-9c3d-7aeda3be7080"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted resources, use the `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, or `aws:ResourceAccount` condition keys. These scope access to resources that belong to a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-resource",
+              "title": "Establishing a resource perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/default_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: default data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "4b57d6d8-9cb5-5709-9c3d-7aeda3be7080"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:52Z",
+      "lastUpdateTime": "2026-12-11T09:45:52Z"
+    },
+    {
+      "id": "9de290c1-668a-5e9c-85d2-2b0a59ff57a3",
+      "alias": "Implementation.DIRECTORY-SERVICE.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::NETWORK_ACTIVITY_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "directory-service",
+              "operation": "CreateComputer"
+            },
+            {
+              "service": "directory-service",
+              "operation": "RegisterCertificate"
+            },
+            {
+              "service": "directory-service",
+              "operation": "StartSchemaExtension"
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording AWS Directory Service API calls made through your VPC endpoints, which are logged with an `eventSource` of `ds.amazonaws.com`. Each event shows the account and principal that made the call, in `userIdentity`, and which operation they called. A call that violates your VPC endpoint policy carries an `errorCode` of `VpceAccessDenied`, helping you detect attempts to reach untrusted resources.",
+          "mitigationId": "4b57d6d8-9cb5-5709-9c3d-7aeda3be7080"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "4b57d6d8-9cb5-5709-9c3d-7aeda3be7080"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:52Z",
+      "lastUpdateTime": "2026-12-11T09:45:52Z"
+    },
+    {
+      "id": "0d14823d-82d3-5e84-a1c5-d63622d1c556",
+      "alias": "Implementation.DIRECTORY-SERVICE.3",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:PrincipalAccount"
+                    },
+                    {
+                      "key": "aws:PrincipalOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends governing AWS Directory Service API calls with the `aws:PrincipalOrgID` condition key in your VPC endpoint policy, while exempting AWS services acting on your behalf (`aws:PrincipalIsAWSService`). As a result, identities outside your organization are restricted from making AWS Directory Service API calls through your network.",
+          "mitigationId": "49c0cfb3-da3b-5728-9f7f-75953fec546a"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted identities, use the `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, or `aws:PrincipalAccount` condition keys. These scope access to IAM principals within a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/default_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: default data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "49c0cfb3-da3b-5728-9f7f-75953fec546a"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:52Z",
+      "lastUpdateTime": "2026-12-11T09:45:52Z"
+    },
+    {
+      "id": "9496ac3c-94dd-5b25-a98d-f414779452c1",
+      "alias": "Implementation.DIRECTORY-SERVICE.4",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::NETWORK_ACTIVITY_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "directory-service",
+              "operation": "CreateComputer"
+            },
+            {
+              "service": "directory-service",
+              "operation": "StartSchemaExtension"
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording AWS Directory Service API calls made through your VPC endpoints, which are logged with an `eventSource` of `ds.amazonaws.com`. Each event shows the account and principal that made the call, in `userIdentity`, and which operation they called, helping you detect calls made by untrusted identities. A call that violates your VPC endpoint policy carries an `errorCode` of `VpceAccessDenied`, which you can filter on.",
+          "mitigationId": "49c0cfb3-da3b-5728-9f7f-75953fec546a"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "49c0cfb3-da3b-5728-9f7f-75953fec546a"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:52Z",
+      "lastUpdateTime": "2026-12-11T09:45:52Z"
+    },
+    {
+      "id": "2127fc0f-aaaf-5322-8ea7-bb29312a7745",
+      "alias": "Implementation.DIRECTORY-SERVICE.AdAssessment.1",
+      "behavior": "DIRECTIVE",
+      "implementationType": "AWS::*::*::GUIDANCE",
+      "implementationGuide": {
+        "guidance": {
+          "description": "Configure the security group for your AD assessment following least-privilege best practices. When you call `StartADAssessment`, you can supply your own security group in `$.AssessmentConfiguration.SecurityGroupIds[*]`. The group is attached to the network interfaces that the assessment creates in your VPC subnets. If you don't supply one, AWS creates a security group for you. Supplying your own group lets you define and review its rules.\n\nRestrict both inbound and outbound rules to only the required sources and destinations (IP address ranges, referenced security groups, or prefix lists), protocols, and ports. For an AD assessment, allow only your VPC CIDR ranges and the address ranges of your self-managed domain controllers. Limit ports to the Active Directory ports that hybrid directories require between your VPC subnets and your domain controllers. Examples include TCP/UDP 53 for DNS, TCP/UDP 88 for Kerberos, and TCP/UDP 389 for LDAP. Don't permit unrestricted access from or to any IP address (0.0.0.0/0 or ::/0), particularly on administrative or sensitive ports. Your domain controllers might run on Amazon EC2 instances in a security group. In that case, reference that security group instead of their address ranges. The rule then follows the peers' network interfaces rather than addresses that can change.\n\nTo govern security groups at scale, use AWS Firewall Manager security group policies across your organization in AWS Organizations. Scope each policy by account, organizational unit (OU), or tag. A common security group policy applies a baseline group. A content audit security group policy audits inbound and outbound rules against an allow list or a block list. It flags noncompliant groups in a central dashboard, sends notifications, and can automatically remediate them. A usage audit security group policy removes unused or redundant groups. Firewall Manager doesn't update security groups on requester-managed network interfaces. Confirm whether the assessment's network interfaces are requester-managed before you rely on a common policy for them.\n\nTo verify unintended access that your security groups permit, use Amazon VPC Network Access Analyzer. Define a Network Access Scope for the access you consider unintended. For example, match any path that reaches administrative ports 22 or 3389 from an unrestricted address. Create the scope with `CreateNetworkInsightsAccessScope`, run an analysis with `StartNetworkInsightsAccessScopeAnalysis`, and review the findings. Network Access Analyzer reasons about the security group together with the route table, network ACL, and public IP assignment. This helps you identify unintended network access relative to your security and compliance requirements.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/waf/latest/developerguide/security-group-policies-audit.html",
+              "title": "Using content audit security group policies with Firewall Manager"
+            },
+            {
+              "href": "https://aws.amazon.com/blogs/security/how-to-continuously-audit-and-limit-security-groups-with-aws-firewall-manager/",
+              "title": "How to continuously audit and limit security groups with AWS Firewall Manager"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/vpc/latest/network-access-analyzer/what-is-network-access-analyzer.html",
+              "title": "What is Network Access Analyzer?"
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting the inbound and outbound rules on the security groups in `$.AssessmentConfiguration.SecurityGroupIds[*]` to the required addresses, protocols, and ports. Excluding unrestricted addresses such as 0.0.0.0/0 or ::/0 from those inbound and outbound rules helps reduce the network exposure of the network interfaces that your AD assessment creates.",
+          "mitigationId": "022b5fd3-5d89-598a-a2ef-790936b4022a"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fe5e8a8f-2925-5284-be3e-58420b0688ac"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "022b5fd3-5d89-598a-a2ef-790936b4022a"
+        }
+      ],
+      "createTime": "2026-12-11T09:46:01Z",
+      "lastUpdateTime": "2026-12-11T09:46:01Z"
+    },
+    {
+      "id": "bbc88bcc-1574-55a3-ace5-e902bfbbdf1e",
+      "alias": "Implementation.DIRECTORY-SERVICE.AdAssessment.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "directory-service",
+              "operation": "ListADAssessments",
+              "responseParameters": [
+                {
+                  "path": "$.Assessments[*].AssessmentId"
+                }
+              ]
+            },
+            {
+              "service": "directory-service",
+              "operation": "DescribeADAssessment",
+              "requestParameters": [
+                {
+                  "path": "$.AssessmentId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.Assessment.SecurityGroupIds[*]"
+                }
+              ]
+            },
+            {
+              "service": "ec2",
+              "operation": "DescribeSecurityGroups",
+              "requestParameters": [
+                {
+                  "path": "$.GroupId[*]"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].ipProtocol",
+                  "expectedValue": "-1"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].fromPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].toPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].ipRanges[*].cidrIp",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].ipv6Ranges[*].cidrIpv6",
+                  "expectedValue": "::/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].groups[*].groupId"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].prefixListIds[*].prefixListId"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].ipProtocol",
+                  "expectedValue": "-1"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].fromPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].toPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].ipRanges[*].cidrIp",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].ipv6Ranges[*].cidrIpv6",
+                  "expectedValue": "::/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].groups[*].groupId"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].prefixListIds[*].prefixListId"
+                }
+              ]
+            },
+            {
+              "service": "ec2",
+              "operation": "GetManagedPrefixListEntries",
+              "requestParameters": [
+                {
+                  "path": "$.PrefixListId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.entrySet[*].cidr",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.entrySet[*].cidr",
+                  "expectedValue": "::/0"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends resolving the security groups recorded at `$.Assessment.SecurityGroupIds[*]` and inspecting their inbound and outbound rules. Flagging rules that admit 0.0.0.0/0 or ::/0 on sensitive ports, broad port ranges, or all protocols helps you detect your AD assessment network interfaces with broader network exposure than they need.",
+          "mitigationId": "022b5fd3-5d89-598a-a2ef-790936b4022a"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fe5e8a8f-2925-5284-be3e-58420b0688ac"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "022b5fd3-5d89-598a-a2ef-790936b4022a"
+        }
+      ],
+      "createTime": "2026-12-18T14:48:40Z",
+      "lastUpdateTime": "2026-12-18T14:48:40Z"
+    },
+    {
+      "id": "3114ac1c-63be-5df4-8d7e-67be79a9cb03",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.1",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::MANAGEMENT_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "cloudwatch-logs",
+              "operation": "DeleteLogGroup",
+              "requestParameters": [
+                {
+                  "path": "$.logGroupName"
+                }
+              ]
+            },
+            {
+              "service": "cloudwatch-logs",
+              "operation": "DeleteLogStream",
+              "requestParameters": [
+                {
+                  "path": "$.logGroupName"
+                }
+              ]
+            },
+            {
+              "service": "cloudwatch-logs",
+              "operation": "PutRetentionPolicy",
+              "requestParameters": [
+                {
+                  "path": "$.logGroupName"
+                },
+                {
+                  "path": "$.retentionInDays"
+                }
+              ]
+            },
+            {
+              "service": "directory-service",
+              "operation": "CreateLogSubscription",
+              "requestParameters": [
+                {
+                  "path": "$.LogGroupName"
+                }
+              ]
+            },
+            {
+              "service": "directory-service",
+              "operation": "CreateMicrosoftAD"
+            },
+            {
+              "service": "directory-service",
+              "operation": "DeleteDirectory"
+            },
+            {
+              "service": "directory-service",
+              "operation": "DeleteLogSubscription",
+              "requestParameters": [
+                {
+                  "path": "$.DirectoryId"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording `CreateLogSubscription` with `$.LogGroupName`, the log group receiving forwarded logs, and `DeleteLogSubscription` with `$.DirectoryId`, the directory whose subscription is deleted. Recording these calls alongside `DeleteDirectory` and the CloudWatch Logs `DeleteLogGroup`, `DeleteLogStream`, and `PutRetentionPolicy` calls on that log group helps you detect changes that disable or weaken domain controller security logging or erase its log records. Recording `CreateMicrosoftAD` as well lets you detect an AWS Managed Microsoft AD directory created without this logging.",
+          "mitigationId": "39e846de-7032-5c98-9708-55952f2a7359"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "39e846de-7032-5c98-9708-55952f2a7359"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-11T09:45:55Z"
+    },
+    {
+      "id": "d9476677-c2e6-5e13-b26b-3de87482bfec",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "directory-service",
+              "operation": "DescribeDirectories",
+              "responseParameters": [
+                {
+                  "path": "$.DirectoryDescriptions[*].DirectoryId"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].Type"
+                }
+              ]
+            },
+            {
+              "service": "directory-service",
+              "operation": "ListLogSubscriptions",
+              "requestParameters": [
+                {
+                  "path": "$.DirectoryId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.LogSubscriptions[*].LogGroupName"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.LogSubscriptions[*].LogGroupName`, the log group that receives forwarded security logs, from `ListLogSubscriptions` for each AWS Managed Microsoft AD directory that `DescribeDirectories` returns. Flagging directories with no active log subscription in the evaluated Region helps you detect gaps in domain controller security event logging to CloudWatch Logs. It does not flag a CloudWatch Logs resource-based policy that no longer grants write access, which stops security event delivery while your log subscriptions remain configured.",
+          "mitigationId": "39e846de-7032-5c98-9708-55952f2a7359"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "39e846de-7032-5c98-9708-55952f2a7359"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-11T09:45:55Z"
+    },
+    {
+      "id": "9ab98b9f-91dd-51d8-b0b5-aa9fcbe359f9",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.3",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::DirectoryService::MicrosoftAD",
+              "properties": [
+                {
+                  "path": "$.VpcSettings.SubnetIds[*]"
+                },
+                {
+                  "path": "$.VpcSettings.VpcId"
+                }
+              ]
+            }
+          ],
+          "governedApiOperations": [
+            {
+              "service": "ec2",
+              "operation": "DescribeRouteTables",
+              "requestParameters": [
+                {
+                  "path": "$.Filters"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.RouteTables[*].Routes[*].GatewayId",
+                  "expectedValue": "igw-*"
+                },
+                {
+                  "path": "$.RouteTables[*].Routes[*].DestinationCidrBlock",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.RouteTables[*].Routes[*].DestinationIpv6CidrBlock",
+                  "expectedValue": "::/0"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating `$.VpcSettings.SubnetIds[*]`, the subnets for your directory's domain controllers, by resolving each subnet's route table for a default route to an internet gateway before provisioning. Subnets carrying that route fail validation, which helps prevent a directory's domain controllers from being provisioned in a public subnet.",
+          "mitigationId": "14ac9967-df83-5e6c-812b-6d191a044b5f"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "14ac9967-df83-5e6c-812b-6d191a044b5f"
+        }
+      ],
+      "createTime": "2026-12-18T14:48:33Z",
+      "lastUpdateTime": "2026-12-18T14:48:33Z"
+    },
+    {
+      "id": "71af8f7a-3f74-55df-bf35-a8f83a76f277",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.4",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::DirectoryService::SimpleAD",
+              "properties": [
+                {
+                  "path": "$.VpcSettings.SubnetIds[*]"
+                },
+                {
+                  "path": "$.VpcSettings.VpcId"
+                }
+              ]
+            }
+          ],
+          "governedApiOperations": [
+            {
+              "service": "ec2",
+              "operation": "DescribeRouteTables",
+              "requestParameters": [
+                {
+                  "path": "$.Filter"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].gatewayId",
+                  "expectedValue": "igw-*"
+                },
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].destinationCidrBlock",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].destinationIpv6CidrBlock",
+                  "expectedValue": "::/0"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating `$.VpcSettings.SubnetIds[*]`, the subnets for your directory's domain controllers, by resolving each subnet's route table for a default route to an internet gateway before provisioning. Subnets carrying that route fail validation, which helps prevent a Simple AD directory's domain controllers from being provisioned in a public subnet.",
+          "mitigationId": "14ac9967-df83-5e6c-812b-6d191a044b5f"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "14ac9967-df83-5e6c-812b-6d191a044b5f"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-11T09:45:55Z"
+    },
+    {
+      "id": "3084c6f1-1041-5e41-870f-d167e558a1fd",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.5",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "directory-service",
+              "operation": "DescribeDirectories",
+              "responseParameters": [
+                {
+                  "path": "$.DirectoryDescriptions[*].DirectoryId"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].Type"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].NetworkType"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].VpcSettings.SubnetIds[*]"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].VpcSettings.VpcId"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].ConnectSettings.SubnetIds[*]"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].ConnectSettings.VpcId"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].RegionsInfo.AdditionalRegions[*]"
+                }
+              ]
+            },
+            {
+              "service": "directory-service",
+              "operation": "DescribeRegions",
+              "requestParameters": [
+                {
+                  "path": "$.DirectoryId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.RegionsDescription[*].RegionName"
+                },
+                {
+                  "path": "$.RegionsDescription[*].VpcSettings.SubnetIds[*]"
+                },
+                {
+                  "path": "$.RegionsDescription[*].VpcSettings.VpcId"
+                }
+              ]
+            },
+            {
+              "service": "ec2",
+              "operation": "DescribeRouteTables",
+              "requestParameters": [
+                {
+                  "path": "$.Filter"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].gatewayId"
+                },
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].destinationCidrBlock",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.routeTableSet[*].routeSet[*].destinationIpv6CidrBlock",
+                  "expectedValue": "::/0"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.DirectoryDescriptions[*].VpcSettings.SubnetIds[*]` or `$.DirectoryDescriptions[*].ConnectSettings.SubnetIds[*]`, the subnets holding the directory's network interfaces, then resolving each subnet's route table. Flagging a directory with a subnet whose default route targets an internet gateway, read at `$.routeTableSet[*].routeSet[*].gatewayId`, helps you detect placement in a public subnet.",
+          "mitigationId": "14ac9967-df83-5e6c-812b-6d191a044b5f"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "14ac9967-df83-5e6c-812b-6d191a044b5f"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-11T09:45:55Z"
+    },
+    {
+      "id": "eaa46feb-49f3-5b32-a301-ee0df08d2378",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.6",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::MANAGEMENT_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "directory-service",
+              "operation": "AcceptSharedDirectory",
+              "requestParameters": [
+                {
+                  "path": "$.SharedDirectoryId"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends flagging `AcceptSharedDirectory` management events and reviewing `$.SharedDirectoryId`, the identifier of the shared directory in your account. A directory that an account outside your organization shares with you requires your account to accept the sharing request. Flagging these calls helps you detect when your identities accept a directory that is not a trusted resource.",
+          "mitigationId": "28a875c9-9740-5893-9b7b-43f39d858178"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "To complement your resource perimeter, where your identities can access only trusted resources, you can monitor `AcceptSharedDirectory` calls through CloudTrail management events. Review the `$.SharedDirectoryId` request parameter to identify each shared directory that your identities accept. When an accepted directory is not a trusted resource, remediate with the responsive controls of your choice.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/directoryservice/latest/devguide/API_AcceptSharedDirectory.html#DirectoryService-AcceptSharedDirectory-request-SharedDirectoryId",
+              "title": "AcceptSharedDirectory SharedDirectoryId request parameter"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/directoryservice/latest/devguide/API_AcceptSharedDirectory.html",
+              "title": "AWS Directory Service AcceptSharedDirectory API reference"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "28a875c9-9740-5893-9b7b-43f39d858178"
+        }
+      ],
+      "createTime": "2026-12-16T16:17:56Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "137fe90a-574d-5050-b091-644ae6a5b033",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.7",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "directory-service",
+              "operation": "DescribeDirectories",
+              "responseParameters": [
+                {
+                  "path": "$.DirectoryDescriptions[*].Type"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].OwnerDirectoryDescription.AccountId"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].ShareStatus"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].ShareMethod"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.DirectoryDescriptions[*].OwnerDirectoryDescription.AccountId`, the owner account of each directory shared with your account, and comparing it with your organization's accounts. Flagging a shared directory whose owner account is outside your organization helps you detect a directory that is not a trusted resource.",
+          "mitigationId": "28a875c9-9740-5893-9b7b-43f39d858178"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "To complement your resource perimeter, where your identities can access only trusted resources, you can monitor the AWS Managed Microsoft AD directories shared with your accounts. Review `$.DirectoryDescriptions[*].OwnerDirectoryDescription.AccountId` in the `DescribeDirectories` response to identify the account that owns each shared directory. When the owner account is not trusted, remediate with the responsive controls of your choice.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/directoryservice/latest/devguide/API_DescribeDirectories.html",
+              "title": "DescribeDirectories API reference"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/directoryservice/latest/devguide/API_DirectoryDescription.html",
+              "title": "DirectoryDescription data type"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/directoryservice/latest/devguide/API_OwnerDirectoryDescription.html",
+              "title": "OwnerDirectoryDescription data type"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "28a875c9-9740-5893-9b7b-43f39d858178"
+        }
+      ],
+      "createTime": "2026-12-16T16:17:56Z",
+      "lastUpdateTime": "2026-12-17T00:57:01Z"
+    },
+    {
+      "id": "413b550f-0ca6-54ec-b01c-37cf9fc342ad",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.8",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "ds:AcceptSharedDirectory"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalTag/dp:exclude:resource"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends applying the `aws:PrincipalTag/dp:exclude:resource` condition key in a service control policy (SCP) to govern the `ds:AcceptSharedDirectory` action. As a result, IAM principals without this exemption tag are restricted from accepting directories shared by other accounts, including accounts outside your organization.",
+          "mitigationId": "28a875c9-9740-5893-9b7b-43f39d858178"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "Primary data perimeter controls do not cover accepting a directory sharing request, because `ds:AcceptSharedDirectory` does not support the `aws:ResourceOrgID` condition key. Restricting this action to select principals in a service control policy (SCP) helps limit who can accept directories owned by other accounts.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/directoryservice/latest/devguide/API_AcceptSharedDirectory.html",
+              "title": "AcceptSharedDirectory API reference"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/service_control_policies/data_perimeter_governance_scp.json",
+              "title": "Data perimeter governance SCP example"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/tree/main/service_control_policies#sidprotectactionsnotsupportedbyprimarydpcontrols",
+              "title": "Actions not supported by primary data perimeter controls"
+            }
+          ]
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted resources, use the `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, or `aws:ResourceAccount` condition keys. These scope access to resources that belong to a particular organization, specific organizational units, or a specific AWS account, respectively. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-resource",
+              "title": "Establishing a resource perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/service_control_policies/resource_perimeter_scp.json",
+              "title": "SCP sample: resource perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "28a875c9-9740-5893-9b7b-43f39d858178"
+        }
+      ],
+      "createTime": "2026-12-16T16:17:56Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "99b1c461-fac0-5160-8a4b-b6394a4e7832",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.9",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "directory-service",
+              "operation": "DescribeDirectories",
+              "responseParameters": [
+                {
+                  "path": "$.DirectoryDescriptions[*].DirectoryId"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].Type"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].RegionsInfo.PrimaryRegion"
+                }
+              ]
+            },
+            {
+              "service": "directory-service",
+              "operation": "DescribeDirectoryDataAccess",
+              "requestParameters": [
+                {
+                  "path": "$.DirectoryId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.DataAccessStatus"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends flagging an AWS Managed Microsoft AD directory whose `$.DataAccessStatus`, the status of its Directory Service Data access, is not `Enabled`. Flagging these directories helps you detect where administrators manage users and groups with Active Directory credentials rather than IAM permissions that include `ds:AccessDSData`.",
+          "mitigationId": "786c9a29-768b-5e8f-9032-d8a68650779b"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "786c9a29-768b-5e8f-9032-d8a68650779b"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "cd529724-5ed6-5b20-8bcc-0e7dc03921af",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.10",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "directory-service",
+              "operation": "DescribeDirectories",
+              "responseParameters": [
+                {
+                  "path": "$.DirectoryDescriptions[*].DirectoryId"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].Type"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].Edition"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].RegionsInfo.PrimaryRegion"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].RegionsInfo.AdditionalRegions[*]"
+                }
+              ]
+            },
+            {
+              "service": "directory-service",
+              "operation": "DescribeRegions",
+              "requestParameters": [
+                {
+                  "path": "$.DirectoryId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.RegionsDescription[*].RegionName"
+                },
+                {
+                  "path": "$.RegionsDescription[*].RegionType"
+                },
+                {
+                  "path": "$.RegionsDescription[*].Status"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends flagging an Enterprise Edition AWS Managed Microsoft AD directory whose `$.DirectoryDescriptions[*].RegionsInfo.AdditionalRegions[*]`, the Regions where the directory has been replicated, names no AWS Region other than `$.DirectoryDescriptions[*].RegionsInfo.PrimaryRegion`, the Region where you originally created the directory. The check also reads `$.RegionsDescription[*].Status`, the status of the replication process in each Region, so a replicated Region that has stopped replicating is reported instead of counting toward your multi-Region resiliency. Flagging those Enterprise Edition AWS Managed Microsoft AD directories helps address the mitigation by surfacing data that has no replica in another AWS Region.",
+          "mitigationId": "5c7d1c01-7f8a-5ab4-b050-2e82a467130b"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "5c7d1c01-7f8a-5ab4-b050-2e82a467130b"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "5d6c2a68-7ac0-57e6-ba9e-33dcb7aa1d87",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.11",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::MANAGEMENT_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "directory-service",
+              "operation": "ShareDirectory",
+              "requestParameters": [
+                {
+                  "path": "$.ShareTarget.Id"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends monitoring CloudTrail management events for `ShareDirectory` calls on your AWS Managed Microsoft AD directories. Those events record `$.ShareTarget.Id`, the AWS account that each call shares your directory with. Flagging accounts that are not in your organization helps you detect shares that may let identities outside your organization use your directory.",
+          "mitigationId": "89dea14d-b36b-5a5d-bf59-6bbd94d7939a"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "Use CloudTrail management events to monitor `ShareDirectory` calls in your environment. In each call, review the directory consumer account in `$.ShareTarget.Id`. If necessary, remediate with the responsive controls of your choice.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/directoryservice/latest/devguide/API_ShareDirectory.html",
+              "title": "ShareDirectory - AWS Directory Service API Reference"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/directoryservice/latest/devguide/API_ShareTarget.html",
+              "title": "ShareTarget data type - AWS Directory Service API Reference"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "89dea14d-b36b-5a5d-bf59-6bbd94d7939a"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "c7009397-a030-538c-9f7e-770df4eb47ef",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.12",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "directory-service",
+              "operation": "DescribeDirectories",
+              "responseParameters": [
+                {
+                  "path": "$.DirectoryDescriptions[*].DirectoryId"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].Type"
+                }
+              ]
+            },
+            {
+              "service": "directory-service",
+              "operation": "DescribeSharedDirectories",
+              "requestParameters": [
+                {
+                  "path": "$.OwnerDirectoryId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.SharedDirectories[*].SharedAccountId"
+                },
+                {
+                  "path": "$.SharedDirectories[*].ShareStatus"
+                },
+                {
+                  "path": "$.SharedDirectories[*].ShareMethod"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.SharedDirectories[*].SharedAccountId`, the consumer accounts the directory is shared with, and evaluating it for shares with accounts outside the zone of trust you specify. Flagging those grants helps you detect access to your AWS Directory Service directory that extends beyond trusted identities.",
+          "mitigationId": "89dea14d-b36b-5a5d-bf59-6bbd94d7939a"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "89dea14d-b36b-5a5d-bf59-6bbd94d7939a"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "f540678b-332b-5506-a698-42d940186788",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.13",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "ds:ShareDirectory"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:ds:*:*:directory/*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalTag/dp:exclude:identity"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends applying the `aws:PrincipalTag/dp:exclude:identity` condition key in a service control policy (SCP) to govern `ds:ShareDirectory` on your directories. Because AWS Directory Service supports no resource-based policy, sharing is the only way an AWS Managed Microsoft AD directory grants other AWS accounts access. Restricting sharing to IAM principals you designate with that tag helps keep access to your directory within trusted accounts.",
+          "mitigationId": "89dea14d-b36b-5a5d-bf59-6bbd94d7939a"
+        },
+        {
+          "type": "DATA_PERIMETER",
+          "context": "AWS Directory Service shares directories through a built-in capability instead of a resource-based policy or an AWS Resource Access Manager (AWS RAM) share. Primary data perimeter controls do not cover this sharing path. Restricting `ds:ShareDirectory` to select principals with the `aws:PrincipalTag/dp:exclude:identity` condition key helps extend your data perimeter to this path.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/directoryservice/latest/devguide/API_ShareDirectory.html",
+              "title": "ShareDirectory API reference"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/service_control_policies/data_perimeter_governance_scp.json",
+              "title": "Data perimeter governance SCP example"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/tree/main/service_control_policies#sidpreventexternalresourceshare",
+              "title": "PreventExternalResourceShare statement: resources that can be shared across accounts"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "89dea14d-b36b-5a5d-bf59-6bbd94d7939a"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "4d7ec381-4fb2-5fa4-9110-eaaa9367b1da",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.14",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "directory-service",
+              "operation": "DescribeDirectories",
+              "responseParameters": [
+                {
+                  "path": "$.DirectoryDescriptions[*].DirectoryId"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].Type"
+                }
+              ]
+            },
+            {
+              "service": "directory-service",
+              "operation": "DescribeLDAPSSettings",
+              "requestParameters": [
+                {
+                  "path": "$.DirectoryId"
+                },
+                {
+                  "path": "$.Type"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.LDAPSSettingsInfo[*].LDAPSStatus"
+                }
+              ]
+            },
+            {
+              "service": "directory-service",
+              "operation": "DescribeSettings",
+              "requestParameters": [
+                {
+                  "path": "$.DirectoryId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.SettingEntries[*].Name"
+                },
+                {
+                  "path": "$.SettingEntries[*].AppliedValue"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.DirectoryDescriptions[*].Type`, the directory type, to select your AWS Managed Microsoft AD and AD Connector directories, then `$.LDAPSSettingsInfo[*].LDAPSStatus`, their client-side LDAPS status, and, on AWS Managed Microsoft AD, `$.SettingEntries[*].Name`, each directory security setting, with `$.SettingEntries[*].AppliedValue`, its applied value. Flagging directories whose client-side LDAPS status is not `Enabled` or that keep legacy protocols such as `PCT_1_0` and `SSL_3_0` enabled helps you detect LDAP and secure channel traffic that travels to or from your directory without TLS protection.",
+          "mitigationId": "b7fcf930-9bf9-57a6-b964-1488c077d8d7"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b7fcf930-9bf9-57a6-b964-1488c077d8d7"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "8f56039b-da13-577e-ad5e-af713ada14a5",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.15",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "ds:DisableLDAPS"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:ds:*:*:directory/*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalArn"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `ds:DisableLDAPS` with the `aws:PrincipalArn` condition key in a service control policy (SCP). This condition helps prevent an AWS Directory Service directory from being modified with client-side LDAPS set to `Disabled`.",
+          "mitigationId": "b7fcf930-9bf9-57a6-b964-1488c077d8d7"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "b7fcf930-9bf9-57a6-b964-1488c077d8d7"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "85d5c46d-19c4-50a8-bf96-cb84fbd21894",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.16",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::DirectoryService::SimpleAD",
+              "properties": [
+                {
+                  "path": "$.Tags[*].Key"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating, before provisioning, that `$.Tags[*].Key` declares owner and purpose tags. Requiring those tags helps prevent a Simple AD directory that omits them from being provisioned and helps keep ownership and business function attributable.",
+          "mitigationId": "fea89bf0-cae3-5a5f-96ad-b8f5ff81a146"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "fea89bf0-cae3-5a5f-96ad-b8f5ff81a146"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "7d5e7e4a-d0d6-5f78-9151-7f1885ecf96a",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.17",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "directory-service",
+              "operation": "DescribeDirectories",
+              "responseParameters": [
+                {
+                  "path": "$.DirectoryDescriptions[*].DirectoryId"
+                }
+              ]
+            },
+            {
+              "service": "directory-service",
+              "operation": "ListTagsForResource",
+              "requestParameters": [
+                {
+                  "path": "$.ResourceId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.Tags[*].Key"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.Tags[*].Key` on each directory listed through `$.DirectoryDescriptions[*].DirectoryId` and flagging any that omit your required owner and purpose tag keys. Surfacing those resources helps you attribute each directory to an accountable owner and the business function it supports.",
+          "mitigationId": "fea89bf0-cae3-5a5f-96ad-b8f5ff81a146"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "fea89bf0-cae3-5a5f-96ad-b8f5ff81a146"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "4f5d76b5-05b9-5541-90c9-2dc794be500c",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.18",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "ds:AddTagsToResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:ds:*:*:directory/*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "ds:ConnectDirectory"
+                },
+                {
+                  "action": "ds:CreateDirectory"
+                },
+                {
+                  "action": "ds:CreateHybridAD"
+                },
+                {
+                  "action": "ds:CreateMicrosoftAD"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "ds:RemoveTagsFromResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:ds:*:*:directory/*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `ds:CreateMicrosoftAD`, `ds:CreateDirectory`, `ds:ConnectDirectory`, and `ds:CreateHybridAD` and `ds:AddTagsToResource` with the `aws:RequestTag/owner`, `aws:RequestTag/purpose`, and `aws:TagKeys` condition keys in a service control policy (SCP). These conditions help prevent creating or tagging an AWS Directory Service directory without the owner and purpose tag keys, or removing them through `ds:RemoveTagsFromResource`.",
+          "mitigationId": "fea89bf0-cae3-5a5f-96ad-b8f5ff81a146"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Use `aws:RequestTag/owner` and `aws:RequestTag/purpose` so that a request omitting either one is denied. Use `aws:TagKeys` to require each key in its exact case because the tag-key portion of `aws:RequestTag/tag-key` is not case-sensitive. Also use `aws:TagKeys` on the untag action so that a request removing either key is denied."
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "fea89bf0-cae3-5a5f-96ad-b8f5ff81a146"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "1725e5ea-8659-57bf-8758-232ad6598ff1",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.19",
+      "behavior": "DIRECTIVE",
+      "implementationType": "AWS::*::*::GUIDANCE",
+      "implementationGuide": {
+        "guidance": {
+          "description": "Configure your directory's security group following least-privilege best practices. AWS Directory Service creates this group, named `<directory-id>_controllers`, and attaches it to your directory's domain controller or AD Connector network interfaces in your VPC. `DescribeDirectories` reports it as the directory's `SecurityGroupId`. Restrict its inbound and outbound rules to only the required sources and destinations, protocols, and ports. Express sources and destinations as IP address ranges, referenced security groups, or prefix lists. For example, replace broad inbound sources with the subnets, security groups, or prefix lists of the clients that use the directory. Limit outbound rules to the destinations the directory needs, such as your self-managed domain controllers, RADIUS servers, or certificate authority. Where the peer is an AWS resource in a security group, reference that security group instead of its address range. The rule then follows the peer's network interfaces rather than addresses that can change. Do not open additional ports. Change rules carefully, because improper changes can interrupt Active Directory communications. For AWS Managed Microsoft AD, calling `AddIpRoutes` with `UpdateSecurityGroupForDirectoryControllers` set to true adds an outbound rule that allows all traffic to 0.0.0.0/0 when the group has none. Review and restrict the rules again after such a call.\n\nTo govern security groups at scale, use AWS Firewall Manager security group policies across your organization in AWS Organizations, scoped by account, organizational unit (OU), or tag. A common policy applies a baseline security group. A content audit policy audits inbound and outbound rules against an allow list or block list. It flags noncompliant groups in a central dashboard, can notify you, and can automatically remediate them. A usage audit policy removes unused or redundant groups. Start audit policies with automatic remediation disabled, and review their effects before you enable it. AWS may modify the directory's security group without notice to address the directory's functional or security needs. Automatic remediation that removes required Active Directory rules can interrupt directory communications.\n\nTo verify unintended access permitted by your security groups, use Amazon VPC Network Access Analyzer. Define a Network Access Scope for the access you consider unintended. For example, match any path that reaches your directory's network interfaces on Active Directory ports from address ranges outside your expected networks. Create the scope with `CreateNetworkInsightsAccessScope`, run it with `StartNetworkInsightsAccessScopeAnalysis`, and review the findings. Network Access Analyzer reasons about the security group together with the route table, network ACL, and public IP assignment. This helps you identify unintended network access relative to your security and compliance requirements. The analysis covers IPv4 TCP and UDP paths within the analyzed account and Region.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/waf/latest/developerguide/security-group-policies-audit.html",
+              "title": "Using content audit security group policies with Firewall Manager"
+            },
+            {
+              "href": "https://aws.amazon.com/blogs/security/how-to-continuously-audit-and-limit-security-groups-with-aws-firewall-manager/",
+              "title": "How to continuously audit and limit security groups with AWS Firewall Manager"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/vpc/latest/network-access-analyzer/what-is-network-access-analyzer.html",
+              "title": "What is Network Access Analyzer?"
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting the inbound and outbound rules on your directory's security groups to the required addresses, protocols, and ports. Excluding unrestricted addresses such as 0.0.0.0/0 or ::/0 from those inbound and outbound rules helps reduce the network exposure of your directory.",
+          "mitigationId": "df57d98d-0d8b-587f-b816-97a829123573"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "df57d98d-0d8b-587f-b816-97a829123573"
+        }
+      ],
+      "createTime": "2026-12-16T06:04:23Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    },
+    {
+      "id": "fe29c835-2937-589f-b880-93d9baa70c8e",
+      "alias": "Implementation.DIRECTORY-SERVICE.Directory.20",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "directory-service",
+              "operation": "DescribeDirectories",
+              "responseParameters": [
+                {
+                  "path": "$.DirectoryDescriptions[*].VpcSettings.SecurityGroupId"
+                },
+                {
+                  "path": "$.DirectoryDescriptions[*].ConnectSettings.SecurityGroupId"
+                }
+              ]
+            },
+            {
+              "service": "ec2",
+              "operation": "DescribeSecurityGroups",
+              "requestParameters": [
+                {
+                  "path": "$.GroupId[*]"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].ipProtocol",
+                  "expectedValue": "-1"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].fromPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].toPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].ipRanges[*].cidrIp",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].ipv6Ranges[*].cidrIpv6",
+                  "expectedValue": "::/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].groups[*].groupId"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissions[*].prefixListIds[*].prefixListId"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].ipProtocol",
+                  "expectedValue": "-1"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].fromPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].toPort"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].ipRanges[*].cidrIp",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].ipv6Ranges[*].cidrIpv6",
+                  "expectedValue": "::/0"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].groups[*].groupId"
+                },
+                {
+                  "path": "$.securityGroupInfo[*].ipPermissionsEgress[*].prefixListIds[*].prefixListId"
+                }
+              ]
+            },
+            {
+              "service": "ec2",
+              "operation": "GetManagedPrefixListEntries",
+              "requestParameters": [
+                {
+                  "path": "$.PrefixListId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.entrySet[*].cidr",
+                  "expectedValue": "0.0.0.0/0"
+                },
+                {
+                  "path": "$.entrySet[*].cidr",
+                  "expectedValue": "::/0"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends resolving the security groups recorded at `$.DirectoryDescriptions[*].VpcSettings.SecurityGroupId` or `$.DirectoryDescriptions[*].ConnectSettings.SecurityGroupId` and inspecting their inbound and outbound rules. Flagging rules that admit 0.0.0.0/0 or ::/0 on sensitive ports, broad port ranges, or all protocols helps you detect your directories with broader network exposure than they need.",
+          "mitigationId": "df57d98d-0d8b-587f-b816-97a829123573"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "fc39b811-fbd5-5e5e-88ca-bfe70d62c571"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "df57d98d-0d8b-587f-b816-97a829123573"
+        }
+      ],
+      "createTime": "2026-12-11T09:45:55Z",
+      "lastUpdateTime": "2026-12-16T16:17:56Z"
+    }
+  ]
+}

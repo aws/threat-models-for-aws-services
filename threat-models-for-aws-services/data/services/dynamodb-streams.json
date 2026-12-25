@@ -1,0 +1,887 @@
+{
+  "metadata": {
+    "name": "dynamodb-streams",
+    "id": "daa56867-a9df-56d5-b347-bdad0cdbe890",
+    "overview": "Amazon DynamoDB Streams is a change data capture capability for Amazon DynamoDB tables. When enabled on a table, it records item-level inserts, updates, and deletes in a time-ordered log. Each change is retained for 24 hours, giving applications a near-real-time view of how table data evolves.\n\nYou choose how much item data each change record carries, from key attributes only to complete before and after images. The service helps ensure each record appears once and that changes to an item appear in the order they occurred. It operates asynchronously, so enabling it is designed not to affect table performance.\n\nApplications, serverless functions, event pipelines, and stream processing frameworks consume these records to react to data changes. Teams use this to trigger workflows, replicate or synchronize data, maintain search indexes and aggregates, and archive or audit changes. Access to change records is governed separately from access to the table itself.",
+    "category": "DATABASES",
+    "identifiers": {
+      "iam": [
+        "dynamodb"
+      ],
+      "fullName": "Amazon DynamoDB Streams",
+      "shortName": "Amazon DynamoDB",
+      "cfn": [
+        "AWS::DynamoDB"
+      ],
+      "config": [
+        "AWS::DynamoDB"
+      ]
+    },
+    "useCases": [
+      "Invoking serverless functions automatically when table items change, such as sending a welcome message when a new customer record is created or notifying group members when a related item is updated.",
+      "Keeping downstream copies of table data synchronized in near real time, such as replicating changes into another table, a search index, or an analytics store without consuming table throughput.",
+      "Archiving items removed by Time to Live expiration to low-cost object storage by filtering change records for service-initiated deletions.",
+      "Computing near-real-time aggregates and usage metrics from high-velocity application tables, such as running sales totals, portfolio risk recalculations, or device telemetry summaries.",
+      "Maintaining an ordered history of item-level changes for troubleshooting, auditing, and compliance, with read access to the change log granted separately from access to the table."
+    ],
+    "relationshipToOtherNamespaces": [
+      {
+        "namespace": "dynamodb",
+        "relationship": "Parent service. Streams are enabled, disabled, and configured per table through DynamoDB CreateTable/UpdateTable StreamSpecification. Stream resource-based policies, stream tags, and Streams ABAC status are managed through DynamoDB APIs. Stream IAM actions use the dynamodb prefix, and stream data is encrypted with the table's KMS key.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.html"
+      },
+      {
+        "namespace": "lambda",
+        "relationship": "Primary consumer. Lambda event source mappings poll stream shards and invoke functions (triggers) with filtering, batching, retries, and on-failure destinations. Cross-account triggers rely on stream resource-based policies.",
+        "reference": "https://docs.aws.amazon.com/lambda/latest/dg/with-ddb.html"
+      },
+      {
+        "namespace": "pipes",
+        "relationship": "A DynamoDB stream can be the source of an EventBridge pipe, which filters or enriches records and delivers them to targets. Disabling the source stream makes the pipe unusable.",
+        "reference": "https://docs.aws.amazon.com/eventbridge/latest/userguide/eb-pipes-dynamodb.html"
+      },
+      {
+        "namespace": "kinesis",
+        "relationship": "The DynamoDB Streams Kinesis Adapter implements the Kinesis Data Streams interface so the Kinesis Client Library can consume stream records. Kinesis Data Streams for DynamoDB is the alternative CDC streaming model.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.KCLAdapter.html"
+      },
+      {
+        "namespace": "kinesis-analytics-v2",
+        "relationship": "Amazon Managed Service for Apache Flink applications can consume DynamoDB Streams records through the Amazon DynamoDB Streams connector for Apache Flink.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/StreamsApacheFlink.xml.html"
+      },
+      {
+        "namespace": "kms",
+        "relationship": "Stream data at rest is always encrypted with the parent table's KMS key (AWS owned, AWS managed, or customer managed). The KMS key state affects table access but does not purge retained stream data.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/encryption.usagenotes.html"
+      },
+      {
+        "namespace": "cloudtrail",
+        "relationship": "DescribeStream and ListStreams are logged as management events by default. GetRecords and GetShardIterator are data events that must be enabled, using resource type AWS::DynamoDB::Stream.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/logging-using-cloudtrail.html"
+      },
+      {
+        "namespace": "cloudwatch",
+        "relationship": "DynamoDB publishes stream GetRecords metrics (for example, ReturnedRecordsCount) with StreamLabel/TableName dimensions for monitoring stream consumption.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/metrics-dimensions.html"
+      },
+      {
+        "namespace": "iam",
+        "relationship": "Identity-based policies grant dynamodb:DescribeStream, GetRecords, GetShardIterator, and ListStreams on stream ARNs, including stream-only access without table access. Lambda execution roles and the global tables replication service-linked role read streams.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/iam-policy-read-stream-only.html"
+      },
+      {
+        "namespace": "accessanalyzer",
+        "relationship": "IAM Access Analyzer reports cross-account and public access granted by stream resource-based policies and supports a preview of external access before a policy is saved.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/rbac-cross-account-access.html"
+      },
+      {
+        "namespace": "ec2",
+        "relationship": "Amazon VPC interface endpoints (AWS PrivateLink, service com.amazonaws.<region>.dynamodb-streams) provide private connectivity to the Streams API, with endpoint policies that can restrict access to specific streams. Gateway endpoints are not supported.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/privatelink-streams.html"
+      },
+      {
+        "namespace": "direct-connect",
+        "relationship": "On-premises applications can reach DynamoDB Streams interface VPC endpoints over Direct Connect (or Site-to-Site VPN).",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/privatelink-streams.html"
+      },
+      {
+        "namespace": "route-53",
+        "relationship": "Console Private Access setup requires a Route 53 private hosted zone with an alias record that routes streams.dynamodb.<region>.amazonaws.com to the dynamodb-streams VPC endpoint.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/privatelink-streams.html"
+      },
+      {
+        "namespace": "s3",
+        "relationship": "Common archive target for stream records (for example, archiving TTL-expired items). It can also be a Lambda on-failure destination that receives the full invocation record for failed stream batches.",
+        "reference": "https://docs.aws.amazon.com/lambda/latest/dg/services-dynamodb-errors.html"
+      },
+      {
+        "namespace": "sqs",
+        "relationship": "Can be configured as a Lambda event source mapping on-failure destination to retain metadata about stream batches that failed processing.",
+        "reference": "https://docs.aws.amazon.com/lambda/latest/dg/services-dynamodb-errors.html"
+      },
+      {
+        "namespace": "sns",
+        "relationship": "Can be configured as a Lambda event source mapping on-failure destination for discarded stream records.",
+        "reference": "https://docs.aws.amazon.com/lambda/latest/dg/services-dynamodb-errors.html"
+      },
+      {
+        "namespace": "osis",
+        "relationship": "OpenSearch Ingestion pipelines use DynamoDB Streams (with an optional PITR export snapshot) to stream table changes into OpenSearch.",
+        "reference": "https://docs.aws.amazon.com/opensearch-service/latest/developerguide/configure-client-ddb.html"
+      },
+      {
+        "namespace": "opensearch",
+        "relationship": "Destination of the DynamoDB zero-ETL integration, which relies on DynamoDB Streams with new and old images to replicate changes in near real time.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/OpenSearchIngestionForDynamoDB.html"
+      },
+      {
+        "namespace": "config-service",
+        "relationship": "AWS Config records DynamoDB configuration only as AWS::DynamoDB::Table. There is no standalone stream configuration item type.",
+        "reference": "https://docs.aws.amazon.com/config/latest/developerguide/resource-config-reference.html"
+      },
+      {
+        "namespace": "securityhub",
+        "relationship": "Security Hub CSPM DynamoDB controls evaluate DynamoDB resource configurations as a detective security best practice.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/best-practices-security-detective.html"
+      },
+      {
+        "namespace": "cloudformation",
+        "relationship": "Streams, stream tags, and stream resource policies are declared through AWS::DynamoDB::Table StreamSpecification and AWS::DynamoDB::GlobalTable ReplicaStreamSpecification. The deployment role needs dynamodb:TagResource/UntagResource on stream ARNs.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/streams-abac-example-4.html"
+      },
+      {
+        "namespace": "sts",
+        "relationship": "Requests to DynamoDB endpoints are signed with IAM credentials, and AWS STS temporary credentials are the recommended way to sign them.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/inter-network-traffic-privacy.html"
+      },
+      {
+        "namespace": "sfn",
+        "relationship": "For high-velocity streams, the documentation recommends triggering asynchronous Step Functions workflows from stream consumers instead of long-running synchronous Lambda functions.",
+        "reference": "https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/Streams.Lambda.html"
+      }
+    ],
+    "serviceModelUrl": "https://github.com/aws/api-models-aws/blob/55c751ae4746cb336ca88feed4c6bbeb5553527e/models/dynamodb-streams/service/2012-08-10/dynamodb-streams-2012-08-10.json"
+  },
+  "operations": [
+    {
+      "id": "7cc65f0a-2dfa-5105-9317-d99b8601d6d8",
+      "name": "DescribeStream",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "387ecdd6-83cc-553d-a203-44104a541587",
+      "name": "GetRecords",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "5276c292-ee10-54c8-949a-6f4b2a645ed8",
+      "name": "GetShardIterator",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "a5b9fc60-5026-5453-81ed-fe9a67275e32",
+      "name": "ListStreams",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "ed756cc6-e952-51f7-ad20-7b44404cee52",
+      "name": "Stream",
+      "entityCategory": "INTEGRATION",
+      "entitySubCategories": [
+        "EVENT_STREAM",
+        "CHILD_RESOURCE",
+        "SERVERLESS"
+      ],
+      "overview": "A DynamoDB stream captures item-level changes to a DynamoDB table as a time-ordered log. Each record describes an insert, update, or delete. It can include key attributes only, or the full item before and after the change. Records stay readable for 24 hours and are then removed automatically.\n\nApplications read the stream in near real time to react to data changes. Common uses include invoking serverless functions, replicating data across Regions or stores, archiving expired items, and feeding analytics or search pipelines. The stream is designed so that each change appears once, and changes to the same item appear in the order they occurred.\n\nA stream is turned on through its parent table and scales with that table without capacity planning. Access can be governed with identity-based policies, resource-based policies, and tags. Stream data is encrypted at rest with the parent table's encryption key.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:dynamodb:${Region}:${Account}:table/${TableName}/stream/${StreamLabel}"
+        ],
+        "cfnResourceTypes": [
+          "AWS::DynamoDB::Stream"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "7cc65f0a-2dfa-5105-9317-d99b8601d6d8"
+        },
+        {
+          "type": "OPERATION",
+          "id": "387ecdd6-83cc-553d-a203-44104a541587"
+        },
+        {
+          "type": "OPERATION",
+          "id": "5276c292-ee10-54c8-949a-6f4b2a645ed8"
+        },
+        {
+          "type": "OPERATION",
+          "id": "a5b9fc60-5026-5453-81ed-fe9a67275e32"
+        }
+      ]
+    }
+  ],
+  "mitigations": [
+    {
+      "id": "69442733-fc38-5590-8788-bdb723d767d3",
+      "alias": "Mitigation.DYNAMODB-STREAMS.1",
+      "statement": "Amazon DynamoDB service API calls on a governed VPC network should only be made against trusted resources",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon DynamoDB API calls from your VPCs can target resources in another account. Restricting those calls to resources owned by your organization or by AWS services acting on your behalf enforces the resource perimeter on your network.",
+          "mitigationGoalId": "1953369d-27e3-42eb-aa78-cad921548bba"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "1953369d-27e3-42eb-aa78-cad921548bba"
+        },
+        {
+          "type": "THREAT",
+          "id": "12110ee4-0235-5f9a-930c-78c6a68e0c4e"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "63ff2213-afff-5570-a27d-3a214a762ad9"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "ee555001-72e0-5ae0-8d66-27c1e548bf02"
+        }
+      ],
+      "createTime": "2026-12-12T17:51:43Z",
+      "lastUpdateTime": "2026-12-12T17:51:43Z"
+    },
+    {
+      "id": "d280e766-c03f-527e-aa13-fd626881d706",
+      "alias": "Mitigation.DYNAMODB-STREAMS.2",
+      "statement": "Amazon DynamoDB service API calls on a governed VPC network should only be made by trusted identities",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon DynamoDB API calls from your VPCs can be made by identities outside your organization. Restricting those calls to principals in your organization and AWS services acting on your behalf enforces the identity perimeter on your network.",
+          "mitigationGoalId": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        },
+        {
+          "type": "THREAT",
+          "id": "3431a19b-f0de-5e4b-bfd1-0395358aec59"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "3d5f7498-98fb-517a-b599-4f8525d140d7"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "63ff2213-afff-5570-a27d-3a214a762ad9"
+        }
+      ],
+      "createTime": "2026-12-12T17:51:43Z",
+      "lastUpdateTime": "2026-12-12T17:51:43Z"
+    },
+    {
+      "id": "a0ec3b1c-77a4-525a-bd21-ccd9ab6adf62",
+      "alias": "Mitigation.DYNAMODB-STREAMS.Stream.1",
+      "statement": "IAM principals should be restricted to accessing only trusted Amazon DynamoDB stream resources",
+      "configurationRequestParameters": [
+        {
+          "service": "organizations",
+          "operation": "AttachPolicy",
+          "paths": [
+            {
+              "path": "$.PolicyId"
+            },
+            {
+              "path": "$.TargetId"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "CreatePolicy",
+          "paths": [
+            {
+              "path": "$.Content"
+            },
+            {
+              "path": "$.Type"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "UpdatePolicy",
+          "paths": [
+            {
+              "path": "$.Content"
+            },
+            {
+              "path": "$.PolicyId"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "organizations",
+          "operation": "DescribePolicy",
+          "paths": [
+            {
+              "path": "$.PolicyId"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "ListPolicies",
+          "paths": [
+            {
+              "path": "$.Filter"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "ListPoliciesForTarget",
+          "paths": [
+            {
+              "path": "$.Filter"
+            },
+            {
+              "path": "$.TargetId"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "ListTargetsForPolicy",
+          "paths": [
+            {
+              "path": "$.PolicyId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "A resource-based policy on an Amazon DynamoDB stream in another account can grant your principals permissions such as `dynamodb:DescribeStream`, `dynamodb:GetShardIterator`, and `dynamodb:GetRecords`. The resource perimeter helps restrict your identities to resources owned by your organization or by AWS services acting on your behalf.",
+          "mitigationGoalId": "3cd86b64-cc3b-4b81-b2e2-7007230c56c5"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ed756cc6-e952-51f7-ad20-7b44404cee52"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "3cd86b64-cc3b-4b81-b2e2-7007230c56c5"
+        },
+        {
+          "type": "THREAT",
+          "id": "f7d84432-c34d-569d-ad09-4e22f9c7a66b"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "69300e5f-6d26-529a-8141-416534567fae"
+        }
+      ],
+      "createTime": "2026-12-12T17:51:43Z",
+      "lastUpdateTime": "2026-12-17T23:33:34Z"
+    }
+  ],
+  "threats": [
+    {
+      "id": "3431a19b-f0de-5e4b-bfd1-0395358aec59",
+      "alias": "Threat.DYNAMODB-STREAMS.1",
+      "source": "Untrusted IAM principal",
+      "prerequisites": "operating from a governed VPC network",
+      "threatAction": "can use the governed VPC network to make Amazon DynamoDB service API calls",
+      "requestParameters": [
+        {
+          "service": "dynamodb-streams",
+          "operation": "GetRecords",
+          "paths": [
+            {
+              "path": "$.ShardIterator"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon DynamoDB is reachable from your VPC through an interface VPC endpoint (powered by AWS PrivateLink), for the Amazon DynamoDB Streams API. An IAM principal from outside your organization can use that network path to make Amazon DynamoDB API calls with its own credentials.",
+          "potentialThreatId": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "d280e766-c03f-527e-aa13-fd626881d706"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1213.006",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-12T17:51:43Z",
+      "lastUpdateTime": "2026-12-14T10:31:35Z"
+    },
+    {
+      "id": "12110ee4-0235-5f9a-930c-78c6a68e0c4e",
+      "alias": "Threat.DYNAMODB-STREAMS.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions on untrusted Amazon DynamoDB resources",
+      "threatAction": "can interact with those untrusted resources from a governed VPC network",
+      "requestParameters": [
+        {
+          "service": "dynamodb-streams",
+          "operation": "GetRecords",
+          "paths": [
+            {
+              "path": "$.ShardIterator"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon DynamoDB API calls from your VPCs can target streams in another account. An IAM principal using that account's credentials, or access from the stream's resource-based policy, can pull its records into your network by calling `GetRecords`.",
+          "potentialThreatId": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "69442733-fc38-5590-8788-bdb723d767d3"
+        }
+      ],
+      "createTime": "2026-12-12T17:51:43Z",
+      "lastUpdateTime": "2026-12-14T10:31:35Z"
+    },
+    {
+      "id": "f7d84432-c34d-569d-ad09-4e22f9c7a66b",
+      "alias": "Threat.DYNAMODB-STREAMS.Stream.1",
+      "source": "My IAM principal",
+      "prerequisites": "with IAM permissions on an untrusted Amazon DynamoDB stream",
+      "threatAction": "can interact with the untrusted stream, including sending data to it or receiving data from it",
+      "requestParameters": [
+        {
+          "service": "dynamodb-streams",
+          "operation": "GetRecords",
+          "paths": [
+            {
+              "path": "$.ShardIterator"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An Amazon DynamoDB stream in an account outside your organization can grant your principals access through its resource-based policy. Your principals can then call `GetRecords` with a shard iterator for that stream in `$.ShardIterator` and receive the stream's records into your environment. No DynamoDB Streams API operation sends data into a stream, so this exposure is limited to receiving data.",
+          "potentialThreatId": "42fa0510-0f71-4807-99a8-5c66bb35ed3b"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ed756cc6-e952-51f7-ad20-7b44404cee52"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "42fa0510-0f71-4807-99a8-5c66bb35ed3b"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "a0ec3b1c-77a4-525a-bd21-ccd9ab6adf62"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1213.006",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-12T17:51:43Z",
+      "lastUpdateTime": "2026-12-17T23:33:34Z"
+    }
+  ],
+  "implementations": [
+    {
+      "id": "ee555001-72e0-5ae0-8d66-27c1e548bf02",
+      "alias": "Implementation.DYNAMODB-STREAMS.1",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:ResourceOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:ResourceAccount"
+                    },
+                    {
+                      "key": "aws:ResourceOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends using your VPC endpoint policy to govern Amazon DynamoDB API calls made through the endpoint with the `aws:ResourceOrgID` condition key. As a result, calls to Amazon DynamoDB resources outside your organization are restricted, while AWS services acting on your behalf (`aws:PrincipalIsAWSService`) remain exempt.",
+          "mitigationId": "69442733-fc38-5590-8788-bdb723d767d3"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted resources, use the `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, or `aws:ResourceAccount` condition keys. These scope access to resources that belong to a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-resource",
+              "title": "Establishing a resource perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/default_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: default data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "69442733-fc38-5590-8788-bdb723d767d3"
+        }
+      ],
+      "createTime": "2026-12-12T17:51:43Z",
+      "lastUpdateTime": "2026-12-12T17:51:43Z"
+    },
+    {
+      "id": "63ff2213-afff-5570-a27d-3a214a762ad9",
+      "alias": "Implementation.DYNAMODB-STREAMS.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::NETWORK_ACTIVITY_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "dynamodb-streams",
+              "operation": "GetRecords"
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording Amazon DynamoDB API calls made through your VPC endpoints, which are logged with an `eventSource` of `dynamodb.amazonaws.com`. Each event shows the account and principal that made the call, in `userIdentity`, and which operation they called. A call that violates your VPC endpoint policy carries an `errorCode` of `VpceAccessDenied`, helping you detect attempts to reach untrusted resources.",
+          "mitigationId": "69442733-fc38-5590-8788-bdb723d767d3"
+        },
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording Amazon DynamoDB API calls made through your VPC endpoints, which are logged with an `eventSource` of `dynamodb.amazonaws.com`. Each event shows the account and principal that made the call, in `userIdentity`, and which operation they called, helping you detect calls made by untrusted identities. A call that violates your VPC endpoint policy carries an `errorCode` of `VpceAccessDenied`, which you can filter on.",
+          "mitigationId": "d280e766-c03f-527e-aa13-fd626881d706"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "69442733-fc38-5590-8788-bdb723d767d3"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "d280e766-c03f-527e-aa13-fd626881d706"
+        }
+      ],
+      "createTime": "2026-12-12T17:51:43Z",
+      "lastUpdateTime": "2026-12-12T17:51:43Z"
+    },
+    {
+      "id": "3d5f7498-98fb-517a-b599-4f8525d140d7",
+      "alias": "Implementation.DYNAMODB-STREAMS.3",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:PrincipalAccount"
+                    },
+                    {
+                      "key": "aws:PrincipalOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends governing Amazon DynamoDB API calls with the `aws:PrincipalOrgID` condition key in your VPC endpoint policy, while exempting AWS services acting on your behalf (`aws:PrincipalIsAWSService`). As a result, identities outside your organization are restricted from making Amazon DynamoDB API calls through your network.",
+          "mitigationId": "d280e766-c03f-527e-aa13-fd626881d706"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted identities, use the `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, or `aws:PrincipalAccount` condition keys. These scope access to IAM principals within a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/default_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: default data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "d280e766-c03f-527e-aa13-fd626881d706"
+        }
+      ],
+      "createTime": "2026-12-12T17:51:43Z",
+      "lastUpdateTime": "2026-12-12T17:51:43Z"
+    },
+    {
+      "id": "69300e5f-6d26-529a-8141-416534567fae",
+      "alias": "Implementation.DYNAMODB-STREAMS.Stream.1",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:ResourceOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:ResourceAccount"
+                    },
+                    {
+                      "key": "aws:ResourceOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends applying the `aws:ResourceOrgID` condition key in a service control policy (SCP) to govern Amazon DynamoDB Streams API calls. As a result, your identities are restricted from accessing DynamoDB streams outside your organization.",
+          "mitigationId": "a0ec3b1c-77a4-525a-bd21-ccd9ab6adf62"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted resources, use the `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, or `aws:ResourceAccount` condition keys. These scope access to resources that belong to a particular organization, specific organizational units, or a specific AWS account, respectively. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-resource",
+              "title": "Establishing a resource perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/service_control_policies/resource_perimeter_scp.json",
+              "title": "SCP sample: resource perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ed756cc6-e952-51f7-ad20-7b44404cee52"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "a0ec3b1c-77a4-525a-bd21-ccd9ab6adf62"
+        }
+      ],
+      "createTime": "2026-12-12T17:51:43Z",
+      "lastUpdateTime": "2026-12-14T10:31:36Z"
+    }
+  ]
+}

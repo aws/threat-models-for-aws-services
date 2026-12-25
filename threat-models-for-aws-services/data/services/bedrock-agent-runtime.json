@@ -1,0 +1,2779 @@
+{
+  "metadata": {
+    "name": "bedrock-agent-runtime",
+    "id": "57a96e1b-a9c0-5aaa-96ce-28327819cd0b",
+    "overview": "Agents for Amazon Bedrock Runtime is the service that generative AI applications call while they run. It runs configured AI agents, executes prompt flows, and queries knowledge bases to ground model responses in organizational data.\n\nApplications use it to send user requests to an agent, which coordinates foundation models, tools, and data sources to complete multi-step tasks. It can retrieve relevant passages, generate cited answers, rerank results, and translate natural-language questions into database queries.\n\nThe service also helps applications save conversation state and checkpoints across interactions. It supports encryption with customer managed keys and integrates with guardrails to filter harmful content. Its activity can be captured in audit logs.",
+    "category": "MACHINE_LEARNING_AND_AI",
+    "identifiers": {
+      "iam": [
+        "bedrock"
+      ],
+      "fullName": "Agents for Amazon Bedrock Runtime",
+      "shortName": "Amazon Bedrock",
+      "cfn": [
+        "AWS::Bedrock"
+      ],
+      "config": [
+        "AWS::Bedrock"
+      ]
+    },
+    "useCases": [
+      "Customer-facing assistants that use an AI agent to complete tasks such as processing insurance claims or booking travel. The agent gathers missing details from the user, calls company business systems, and consults internal knowledge.",
+      "Enterprise search and question answering. Responses are grounded in internal documents with source citations, and results are filtered to the documents each signed-in employee is allowed to see.",
+      "Multi-step generative AI workflows that chain prompts, knowledge lookups, and business logic. Examples include drafting and sending meeting invitations, generating sales reports, or monitoring long-running data ingestion.",
+      "Saving and resuming conversation state for agents built with open-source frameworks such as LangGraph. Users can pick up interrupted conversations, and developers can review saved checkpoints to debug failures.",
+      "Letting business users ask natural-language questions of a data warehouse. The questions are translated into SQL, and answers are generated from the query results."
+    ],
+    "relationshipToOtherNamespaces": [
+      {
+        "namespace": "bedrock-agent",
+        "relationship": "Build-time control plane (Agents for Amazon Bedrock) that creates the agents, aliases, action groups, knowledge bases, flows and prompts this runtime invokes and queries.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/agents-how.html"
+      },
+      {
+        "namespace": "bedrock",
+        "relationship": "Shares the 'bedrock' IAM prefix. Runtime calls reference Bedrock control-plane resources such as guardrails, foundation models, inference profiles and provisioned throughput.",
+        "reference": "https://docs.aws.amazon.com/service-authorization/latest/reference/list_bedrock.html"
+      },
+      {
+        "namespace": "bedrock-runtime",
+        "relationship": "RetrieveAndGenerate combines Retrieve with InvokeModel. Agents, flows, reranking and agentic retrieval also invoke foundation models (InvokeModel, InvokeModelWithResponseStream) and ApplyGuardrail.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/kb-how-retrieval.html"
+      },
+      {
+        "namespace": "bedrock-agentcore",
+        "relationship": "AgenticRetrieveStream can restore session history from AgentCore Memory and write answers back. AgentCore is the recommended migration target for Agents Classic.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/kb-test-agentic-retrieve.html"
+      },
+      {
+        "namespace": "bedrock-agentcore-control",
+        "relationship": "Agents Classic migration maps action groups and knowledge bases to AgentCore gateway tools and the managed harness. Managed knowledge bases integrate with AgentCore Gateway.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/agents-classic-maintenance-mode.html"
+      },
+      {
+        "namespace": "lambda",
+        "relationship": "Runs action-group executors, parser override and custom orchestration functions, and flow Lambda nodes. Flows can call Lambda in other accounts.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/agents-permissions.html"
+      },
+      {
+        "namespace": "s3",
+        "relationship": "Holds code-interpreter and chat files, OpenAPI schemas, external-source documents, invocation-step images, flow S3 node data and knowledge base data sources.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/agents-permissions.html"
+      },
+      {
+        "namespace": "kms",
+        "relationship": "Customer managed keys encrypt sessions, inline agent sessions, RetrieveAndGenerate sessions, agent memory and flow execution data.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/sessions-encryption.html"
+      },
+      {
+        "namespace": "iam",
+        "relationship": "Identity policies grant bedrock:* runtime actions on agent-alias, flow-alias, knowledge-base and session resources. Service roles serve agents, flows and knowledge bases.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/agents-permissions.html"
+      },
+      {
+        "namespace": "sts",
+        "relationship": "The Bedrock service principal assumes agent and flow service roles. STS-issued identity-enhanced sessions carry IAM Identity Center identity for ACL-aware retrieval.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-identity-idc.html"
+      },
+      {
+        "namespace": "cloudtrail",
+        "relationship": "Records runtime operations as data events (AgentAlias, InlineAgent, KnowledgeBase, FlowAlias). These require advanced event selectors.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/logging-using-cloudtrail.html"
+      },
+      {
+        "namespace": "cloudwatch",
+        "relationship": "Receives agent runtime metrics in the AWS/Bedrock/Agents namespace: invocations, latency, TTFT, throttles, errors and tokens.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/monitoring-agents-cw-metrics.html"
+      },
+      {
+        "namespace": "cloudwatch-logs",
+        "relationship": "Vended log delivery (PutDeliverySource) carries agent memory summarization APPLICATION_LOGS.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/agents-memory-log-delivery-enable.html"
+      },
+      {
+        "namespace": "firehose",
+        "relationship": "Alternative vended log delivery destination for agent alias logs.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/agents-memory-log-delivery-enable.html"
+      },
+      {
+        "namespace": "guardduty",
+        "relationship": "AI Protection analyzes Bedrock CloudTrail data events, and Lambda Protection can help detect threats related to Bedrock agents.",
+        "reference": "https://docs.aws.amazon.com/guardduty/latest/ug/ai-protection.html"
+      },
+      {
+        "namespace": "lex-runtime-v2",
+        "relationship": "Flow Lex nodes call an Amazon Lex bot alias to identify intents.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/flows-nodes.html"
+      },
+      {
+        "namespace": "opensearchserverless",
+        "relationship": "Vector store for customer-managed knowledge bases queried at runtime. HYBRID search overrides apply to OpenSearch Serverless stores.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html"
+      },
+      {
+        "namespace": "ec2",
+        "relationship": "Interface VPC endpoints (AWS PrivateLink) for com.amazonaws.region.bedrock-agent-runtime provide private connectivity.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/vpc-interface-endpoints.html"
+      },
+      {
+        "namespace": "redshift",
+        "relationship": "Query engine for structured-data knowledge bases used by GenerateQuery, Retrieve and RetrieveAndGenerate.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-prereq-structured.html"
+      },
+      {
+        "namespace": "glue",
+        "relationship": "Structured data in the AWS Glue Data Catalog can be queried through the Redshift query engine.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-prereq-structured.html"
+      },
+      {
+        "namespace": "secrets-manager",
+        "relationship": "Stores credentials for structured-data query engines and third-party vector stores behind queried knowledge bases.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base-prereq-structured.html"
+      },
+      {
+        "namespace": "kendra",
+        "relationship": "Knowledge bases can be built on an Amazon Kendra GenAI index and queried through this runtime.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html"
+      },
+      {
+        "namespace": "neptune-graph",
+        "relationship": "Knowledge bases built on Amazon Neptune Analytics graphs are queried through Retrieve and RetrieveAndGenerate.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/knowledge-base.html"
+      },
+      {
+        "namespace": "identitystore",
+        "relationship": "Managed knowledge bases look up the signed-in user's email in the IAM Identity Center identity store for ACL-aware retrieval.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/kb-managed-identity-idc.html"
+      },
+      {
+        "namespace": "sfn",
+        "relationship": "AWS SDK code examples use Step Functions to orchestrate generative AI applications that call this runtime.",
+        "reference": "https://docs.aws.amazon.com/bedrock/latest/userguide/service_code_examples_bedrock-agent-runtime.html"
+      }
+    ],
+    "serviceModelUrl": "https://github.com/aws/api-models-aws/blob/55c751ae4746cb336ca88feed4c6bbeb5553527e/models/bedrock-agent-runtime/service/2023-07-26/bedrock-agent-runtime-2023-07-26.json"
+  },
+  "operations": [
+    {
+      "id": "dbfce7d7-6903-517a-bf8e-1e014d8a0af7",
+      "name": "AgenticRetrieveStream",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "fa6ac9d1-46aa-55fb-b7c6-933db4ac2311",
+      "name": "CheckIngestedDocumentAcl",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "378ced82-17f5-519d-9b1e-e3cac56dbf89",
+      "name": "CreateInvocation",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "88afb252-2416-5985-87ae-968fcf38c10c",
+      "name": "CreateSession",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "90eee58c-901a-5969-837e-c12059e8f550",
+      "name": "DeleteAgentMemory",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "8fa42f06-4fe1-5a76-bab4-e447392299b4",
+      "name": "DeleteSession",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "537e0656-aa31-5903-b1d1-a92231efa4af",
+      "name": "EndSession",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "c9831eef-5b60-5d23-aa13-daa7a2b179f2",
+      "name": "GenerateQuery",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "23609834-b8e9-5046-b4a5-8749fd2b10a1",
+      "name": "GetAgentMemory",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "3f4c5c7d-3ecb-5a11-b2c5-b70c95e01c06",
+      "name": "GetDocumentContent",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "934ee648-8436-50ce-a9e1-91840ad28541",
+      "name": "GetExecutionFlowSnapshot",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "14c2277f-7662-524b-87bf-053aafdcbf02",
+      "name": "GetFlowExecution",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "3de6356e-d912-5d55-b3ad-7630fd469f3c",
+      "name": "GetIngestedDocumentAcl",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "9c388b05-ad17-5928-8a91-ab1d8087473e",
+      "name": "GetInvocationStep",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "cbcb01de-d153-5f71-9756-687101250057",
+      "name": "GetSession",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "1a1b683a-e610-5c90-8e69-124421b05627",
+      "name": "InvokeAgent",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "5a15b1c3-8f12-55c9-addf-fb3f981e7579",
+      "name": "InvokeFlow",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "9b8f9e0d-a921-5b4e-b281-5b5dfa1ffebf",
+      "name": "InvokeInlineAgent",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "a37400f1-7a63-5669-add5-f7b2d3d8ce79",
+      "name": "ListFlowExecutionEvents",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "48fb0c1b-ccd2-58b6-9597-5c2c05880842",
+      "name": "ListFlowExecutions",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "70e9dcd8-9988-5dc5-89d9-5d448b9e5268",
+      "name": "ListInvocationSteps",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "c0905f7e-ed2c-5e82-83e9-1d1bc61cdd06",
+      "name": "ListInvocations",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "af75a548-ab29-51c1-aac4-f50c300c9fac",
+      "name": "ListSessions",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "d854174b-caa8-5694-a69d-6e76b61dd38d",
+      "name": "ListTagsForResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "17745777-f696-5810-ae23-4b065f257919",
+      "name": "OptimizePrompt",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "24e79b60-7d50-5a36-95ca-28c708c49067",
+      "name": "PutInvocationStep",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "084f4d76-3122-5c7d-aab4-2868a912526f",
+      "name": "Rerank",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "f814de6a-c642-599e-8db4-0ef649b82f30",
+      "name": "Retrieve",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "f31fb4fc-6a8c-5ca8-8755-040c6389c9f2",
+      "name": "RetrieveAndGenerate",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "8063d427-112b-5338-843e-587070d8f79e",
+      "name": "RetrieveAndGenerateStream",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "9074a2db-df37-53a1-a2c3-6842818fe082",
+      "name": "StartFlowExecution",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "33e9667c-e236-5a6f-9e28-0d4a73024e42",
+      "name": "StopFlowExecution",
+      "analyses": [
+        "DOCUMENTATION"
+      ]
+    },
+    {
+      "id": "7a01ab54-cdcc-575e-a8ec-d68e5c405e29",
+      "name": "TagResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "fd75898c-dfbb-5b64-b031-08b375d72531",
+      "name": "UntagResource",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    },
+    {
+      "id": "3e1ed8a6-25ba-5929-a9b3-3d8d930976b7",
+      "name": "UpdateSession",
+      "analyses": [
+        "DOCUMENTATION",
+        "DATA_PERIMETER"
+      ]
+    }
+  ],
+  "entities": [
+    {
+      "id": "61a8b816-c17e-58ab-8e0b-42f10a8216a2",
+      "name": "Agent",
+      "entityCategory": "AI_RESOURCE",
+      "entitySubCategories": [
+        "AI_AGENT",
+        "SERVERLESS"
+      ],
+      "overview": "An Amazon Bedrock agent is a managed, autonomous assistant that your application calls at runtime to complete multistep tasks for end users. It uses a foundation model to interpret requests, plan steps, and decide which actions to take or which knowledge bases to query.\n\nDuring a conversation, the agent keeps context within a session and can summarize past sessions into long-term memory for returning users. It can call your business logic through functions or return control to your application for fulfillment. It can also ask users to confirm sensitive actions and run generated code in a sandboxed environment.\n\nAlternatively, you can define an agent's model, instructions, tools, and safeguards directly in each request. This helps with rapid experimentation and per-request customization without preparing a new agent version. Optional traces show the agent's reasoning steps to help you troubleshoot its behavior.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:bedrock:${Region}:${Account}:agent/${AgentId}",
+          "arn:${Partition}:bedrock:${Region}:${Account}:agent-alias/${AgentId}/${AgentAliasId}"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "90eee58c-901a-5969-837e-c12059e8f550"
+        },
+        {
+          "type": "OPERATION",
+          "id": "23609834-b8e9-5046-b4a5-8749fd2b10a1"
+        },
+        {
+          "type": "OPERATION",
+          "id": "1a1b683a-e610-5c90-8e69-124421b05627"
+        },
+        {
+          "type": "OPERATION",
+          "id": "9b8f9e0d-a921-5b4e-b281-5b5dfa1ffebf"
+        }
+      ]
+    },
+    {
+      "id": "7cf48fcc-4c04-5578-8c76-9f19c86806a3",
+      "name": "Flow",
+      "entityCategory": "AI_RESOURCE",
+      "entitySubCategories": [
+        "SERVERLESS"
+      ],
+      "overview": "An Amazon Bedrock flow is a generative AI workflow that links prompts, foundation models, knowledge bases, agents, and other AWS services. Each step in the workflow is a node, and connections pass data between nodes until the flow returns its output.\n\nApplications run a deployed flow by sending input to an alias that points to an immutable version of the flow. The flow processes the input through its nodes and streams each output back as it is produced. Optional tracing reveals the inputs and outputs of every node to help with troubleshooting.\n\nFlows help teams move multi-step generative AI logic out of application code and into a managed, versioned definition. They support conditional branching, iteration and loops, conversations that gather more input from users, and calls to functions or storage. Each flow runs downstream actions under a service role that you define, which helps keep its access scoped.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:bedrock:${Region}:${Account}:flow/${FlowId}",
+          "arn:${Partition}:bedrock:${Region}:${Account}:flow/${FlowId}/alias/${FlowAliasId}"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "5a15b1c3-8f12-55c9-addf-fb3f981e7579"
+        }
+      ]
+    },
+    {
+      "id": "dc514682-86c7-5b7a-b7fb-9ddd49c72046",
+      "name": "FlowExecution",
+      "entityCategory": "JOB_OR_WORKFLOW",
+      "entitySubCategories": [
+        "CHILD_RESOURCE",
+        "EPHEMERAL"
+      ],
+      "overview": "A flow execution is one asynchronous run of an Amazon Bedrock flow through a selected flow alias. It lets long-running generative AI workflows proceed in the background while your application continues with other work.\n\nEach execution passes your input through the flow's connected steps, such as model prompts, knowledge base queries, agents, and AWS Lambda functions. Individual steps can run for up to five minutes, and an entire execution can run for up to 24 hours.\n\nYou can monitor an execution's status, review the inputs and outputs of each step, and view the flow definition captured when the run began. This helps with troubleshooting even after the flow changes. You can stop a running execution, and finished executions are removed automatically after 90 days.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:bedrock:${Region}:${Account}:flow/${FlowId}/alias/${FlowAliasId}/execution/${FlowExecutionId}"
+        ],
+        "cfnResourceTypes": [
+          "AWS::Bedrock::FlowExecution"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "934ee648-8436-50ce-a9e1-91840ad28541"
+        },
+        {
+          "type": "OPERATION",
+          "id": "14c2277f-7662-524b-87bf-053aafdcbf02"
+        },
+        {
+          "type": "OPERATION",
+          "id": "a37400f1-7a63-5669-add5-f7b2d3d8ce79"
+        },
+        {
+          "type": "OPERATION",
+          "id": "48fb0c1b-ccd2-58b6-9597-5c2c05880842"
+        },
+        {
+          "type": "OPERATION",
+          "id": "9074a2db-df37-53a1-a2c3-6842818fe082"
+        },
+        {
+          "type": "OPERATION",
+          "id": "33e9667c-e236-5a6f-9e28-0d4a73024e42"
+        }
+      ]
+    },
+    {
+      "id": "4d46ec70-2b9e-5de8-a317-3b22c1307a7e",
+      "name": "InvocationStep",
+      "entityCategory": "DATA_STORE",
+      "entitySubCategories": [
+        "CHILD_RESOURCE",
+        "EPHEMERAL"
+      ],
+      "overview": "An invocation step is the most detailed record kept in an Amazon Bedrock session. It captures one interaction or state checkpoint in a generative AI conversation or workflow. A step can hold text and images, with images provided inline or referenced from Amazon S3.\n\nApplications built with open-source frameworks such as LangGraph and LlamaIndex use steps to persist progress without running their own state store. Saved steps help applications resume interrupted tasks, replay or branch from earlier stages, support human review, and investigate failures.\n\nSteps inherit the access controls and encryption settings of their session. They are designed for temporary storage and are removed automatically when the session is deleted or its retention period ends.",
+      "identifiers": {},
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "9c388b05-ad17-5928-8a91-ab1d8087473e"
+        },
+        {
+          "type": "OPERATION",
+          "id": "70e9dcd8-9988-5dc5-89d9-5d448b9e5268"
+        },
+        {
+          "type": "OPERATION",
+          "id": "24e79b60-7d50-5a36-95ca-28c708c49067"
+        }
+      ]
+    },
+    {
+      "id": "c7ca74fb-2267-592f-9a73-8bb50824027d",
+      "name": "KnowledgeBase",
+      "entityCategory": "AI_RESOURCE",
+      "entitySubCategories": [
+        "KNOWLEDGE_BASE"
+      ],
+      "overview": "An Amazon Bedrock knowledge base gives generative AI applications and agents grounded access to an organization's private data. It finds the passages, images, or table rows most relevant to a natural-language question. Each result carries a reference to its source so users can verify the information.\n\nApplications can use the results directly or have a foundation model write a cited answer. A model can also split complex questions into smaller searches across several knowledge bases. For structured data stores, it can translate questions into SQL queries.\n\nThese capabilities help teams implement retrieval-augmented generation with less custom integration work. Metadata filters, reranking models, and configurable content safeguards help keep answers relevant and appropriate. Where supported, results can also be filtered by document-level permissions tied to the requesting user's identity.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:bedrock:${Region}:${Account}:knowledge-base/${KnowledgeBaseId}"
+        ],
+        "cfnResourceTypes": [
+          "AWS::Bedrock::KnowledgeBase"
+        ],
+        "configCiTypes": [
+          "AWS::Bedrock::KnowledgeBase"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "dbfce7d7-6903-517a-bf8e-1e014d8a0af7"
+        },
+        {
+          "type": "OPERATION",
+          "id": "fa6ac9d1-46aa-55fb-b7c6-933db4ac2311"
+        },
+        {
+          "type": "OPERATION",
+          "id": "c9831eef-5b60-5d23-aa13-daa7a2b179f2"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3f4c5c7d-3ecb-5a11-b2c5-b70c95e01c06"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3de6356e-d912-5d55-b3ad-7630fd469f3c"
+        },
+        {
+          "type": "OPERATION",
+          "id": "084f4d76-3122-5c7d-aab4-2868a912526f"
+        },
+        {
+          "type": "OPERATION",
+          "id": "f814de6a-c642-599e-8db4-0ef649b82f30"
+        },
+        {
+          "type": "OPERATION",
+          "id": "f31fb4fc-6a8c-5ca8-8755-040c6389c9f2"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8063d427-112b-5338-843e-587070d8f79e"
+        }
+      ]
+    },
+    {
+      "id": "53203ff5-c1c8-55ed-856c-6cb9cfd2b118",
+      "name": "Prompt",
+      "entityCategory": "AI_RESOURCE",
+      "entitySubCategories": [
+        "EPHEMERAL"
+      ],
+      "overview": "A prompt is the text you send to a foundation model to guide its response. Amazon Bedrock prompt optimization analyzes a short prompt and rewrites it for a model you choose.\n\nYou provide the prompt text and the target model. Amazon Bedrock returns an analysis of the prompt, followed by a revised version that applies prompting practices suited to that model. You then review the result and copy it into your application, a playground, or a saved prompt.\n\nThis helps reduce manual prompt engineering when you adopt or switch models. Simple optimization works best for English prompts of about 1,000 tokens or fewer. It doesn't use evaluation data or compare multiple models.",
+      "identifiers": {},
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "17745777-f696-5810-ae23-4b065f257919"
+        }
+      ]
+    },
+    {
+      "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013",
+      "name": "Session",
+      "entityCategory": "DATA_STORE",
+      "entitySubCategories": [
+        "SERVERLESS",
+        "EPHEMERAL"
+      ],
+      "overview": "An Amazon Bedrock session is a managed store for the state and conversation history of generative AI applications. It is designed for applications built with open-source frameworks such as LangGraph and LlamaIndex. As a conversation progresses, the application saves checkpoints, including text and images, and reads them back when needed.\n\nSessions help an application resume a conversation or task from the point of interruption without asking users to repeat themselves. Saved checkpoints also support human review steps and help teams analyze workflow stages and debug failures. This helps avoid building and scaling a custom back end for state persistence.\n\nEach session is an access-controlled resource that supports tagging and fine-grained permissions. Session data is encrypted at rest by default, and you can choose your own encryption key. When a conversation finishes, you can end the session to make its content read-only and then delete it. Session data is also removed automatically after a fixed retention period.",
+      "identifiers": {
+        "iamResourceArns": [
+          "arn:${Partition}:bedrock:${Region}:${Account}:session/${SessionId}"
+        ],
+        "cfnResourceTypes": [
+          "AWS::Bedrock::Session"
+        ]
+      },
+      "mappings": [
+        {
+          "type": "OPERATION",
+          "id": "378ced82-17f5-519d-9b1e-e3cac56dbf89"
+        },
+        {
+          "type": "OPERATION",
+          "id": "88afb252-2416-5985-87ae-968fcf38c10c"
+        },
+        {
+          "type": "OPERATION",
+          "id": "8fa42f06-4fe1-5a76-bab4-e447392299b4"
+        },
+        {
+          "type": "OPERATION",
+          "id": "537e0656-aa31-5903-b1d1-a92231efa4af"
+        },
+        {
+          "type": "OPERATION",
+          "id": "cbcb01de-d153-5f71-9756-687101250057"
+        },
+        {
+          "type": "OPERATION",
+          "id": "c0905f7e-ed2c-5e82-83e9-1d1bc61cdd06"
+        },
+        {
+          "type": "OPERATION",
+          "id": "af75a548-ab29-51c1-aac4-f50c300c9fac"
+        },
+        {
+          "type": "OPERATION",
+          "id": "d854174b-caa8-5694-a69d-6e76b61dd38d"
+        },
+        {
+          "type": "OPERATION",
+          "id": "7a01ab54-cdcc-575e-a8ec-d68e5c405e29"
+        },
+        {
+          "type": "OPERATION",
+          "id": "fd75898c-dfbb-5b64-b031-08b375d72531"
+        },
+        {
+          "type": "OPERATION",
+          "id": "3e1ed8a6-25ba-5929-a9b3-3d8d930976b7"
+        }
+      ]
+    }
+  ],
+  "mitigations": [
+    {
+      "id": "27defbd9-39c5-5380-8d69-1007e55b57c6",
+      "alias": "Mitigation.BEDROCK-AGENT-RUNTIME.1",
+      "statement": "Amazon Bedrock service API calls on a governed VPC network should only be made against trusted resources",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Bedrock API calls from your VPCs can target resources such as agent aliases, flow aliases and knowledge bases in another account. Restricting those calls to resources owned by your organization or by AWS services acting on your behalf enforces the resource perimeter on your network.",
+          "mitigationGoalId": "1953369d-27e3-42eb-aa78-cad921548bba"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "1953369d-27e3-42eb-aa78-cad921548bba"
+        },
+        {
+          "type": "THREAT",
+          "id": "d45224e8-a6f1-514a-afa6-d199fc6a7047"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "41ccb84b-ac29-52a1-98a7-a4d5982dc45e"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "c4654290-6e4a-50e5-bfdd-5eb5b9d071e8"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:20Z",
+      "lastUpdateTime": "2026-12-14T15:17:20Z"
+    },
+    {
+      "id": "e9b7b8e4-d0f4-58bb-af17-46b428195e38",
+      "alias": "Mitigation.BEDROCK-AGENT-RUNTIME.2",
+      "statement": "Amazon Bedrock service API calls on a governed VPC network should only be made by trusted identities",
+      "configurationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "CreateVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        },
+        {
+          "service": "ec2",
+          "operation": "ModifyVpcEndpoint",
+          "paths": [
+            {
+              "path": "$.PolicyDocument"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "ec2",
+          "operation": "DescribeVpcEndpoints",
+          "paths": [
+            {
+              "path": "$.VpcEndpointId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Bedrock API calls from your VPCs can be made by identities outside your organization. Restricting those calls to principals in your organization and AWS services acting on your behalf enforces the identity perimeter on your network.",
+          "mitigationGoalId": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "8b5b0422-c4a4-4f14-b7e7-c0b04d175640"
+        },
+        {
+          "type": "THREAT",
+          "id": "a3046996-7273-549b-b587-3d101c196dfc"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "ac0437f5-0ade-5103-a6a9-d8dcd6d92243"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "c4654290-6e4a-50e5-bfdd-5eb5b9d071e8"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:20Z",
+      "lastUpdateTime": "2026-12-14T15:17:20Z"
+    },
+    {
+      "id": "7710f2a9-4b34-5dc6-b845-59e2699881a7",
+      "alias": "Mitigation.BEDROCK-AGENT-RUNTIME.KnowledgeBase.1",
+      "statement": "IAM principals should be restricted to accessing only trusted Amazon Bedrock knowledge base resources",
+      "configurationRequestParameters": [
+        {
+          "service": "organizations",
+          "operation": "AttachPolicy",
+          "paths": [
+            {
+              "path": "$.PolicyId"
+            },
+            {
+              "path": "$.TargetId"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "CreatePolicy",
+          "paths": [
+            {
+              "path": "$.Content"
+            },
+            {
+              "path": "$.Type"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "UpdatePolicy",
+          "paths": [
+            {
+              "path": "$.Content"
+            },
+            {
+              "path": "$.PolicyId"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "organizations",
+          "operation": "DescribePolicy",
+          "paths": [
+            {
+              "path": "$.PolicyId"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "ListPolicies",
+          "paths": [
+            {
+              "path": "$.Filter"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "ListPoliciesForTarget",
+          "paths": [
+            {
+              "path": "$.Filter"
+            },
+            {
+              "path": "$.TargetId"
+            }
+          ]
+        },
+        {
+          "service": "organizations",
+          "operation": "ListTargetsForPolicy",
+          "paths": [
+            {
+              "path": "$.PolicyId"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "A resource-based policy on a managed knowledge base in another account can grant your principals permissions such as `bedrock:Retrieve`, `bedrock:GetDocumentContent`, and `bedrock:CheckIngestedDocumentAcl`. The resource perimeter helps restrict your identities to resources owned by your organization or by AWS services acting on your behalf.",
+          "mitigationGoalId": "3cd86b64-cc3b-4b81-b2e2-7007230c56c5"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c7ca74fb-2267-592f-9a73-8bb50824027d"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "3cd86b64-cc3b-4b81-b2e2-7007230c56c5"
+        },
+        {
+          "type": "THREAT",
+          "id": "23326fcd-9295-5b1c-97e4-82a124579f7d"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "2aa850ac-98c3-5b73-a0d5-65cc5d437a4e"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:34Z",
+      "lastUpdateTime": "2026-12-18T21:53:43Z"
+    },
+    {
+      "id": "13d98551-6fc3-534f-9560-415b2f3c6aa4",
+      "alias": "Mitigation.BEDROCK-AGENT-RUNTIME.KnowledgeBase.2",
+      "statement": "An Amazon Bedrock knowledge base's session context should be encrypted with an AWS KMS customer managed key",
+      "configurationRequestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "RetrieveAndGenerate",
+          "paths": [
+            {
+              "path": "$.sessionConfiguration.kmsKeyArn"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "RetrieveAndGenerateStream",
+          "paths": [
+            {
+              "path": "$.sessionConfiguration.kmsKeyArn"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "When you generate responses by calling `RetrieveAndGenerate` or `RetrieveAndGenerateStream`, Amazon Bedrock keeps your knowledge base's session context for follow-up queries. The key you pass in the `$.sessionConfiguration.kmsKeyArn` request parameter encrypts that context in place of the default AWS owned key. Using a customer managed key gives you control over the key's lifecycle and lets you audit its use.",
+          "mitigationGoalId": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c7ca74fb-2267-592f-9a73-8bb50824027d"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        },
+        {
+          "type": "THREAT",
+          "id": "34bf8c4f-d1bb-5aa6-9ffe-3249230126ac"
+        },
+        {
+          "type": "THREAT",
+          "id": "5dd3c56a-965a-51da-8f5c-a17f22cc9e99"
+        },
+        {
+          "type": "THREAT",
+          "id": "9ed073ee-47df-573b-8fae-a60afef1a3bf"
+        },
+        {
+          "type": "THREAT",
+          "id": "b9821b8a-29f4-5ca1-8858-c9803c4c4fb8"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "f65e8bcb-b4ac-57e2-ad19-9bbdadd11157"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:34Z",
+      "lastUpdateTime": "2026-12-18T21:53:43Z"
+    },
+    {
+      "id": "e1302aef-1122-5223-92ce-82a1913348f4",
+      "alias": "Mitigation.BEDROCK-AGENT-RUNTIME.Session.1",
+      "statement": "An Amazon Bedrock session should be encrypted with an AWS KMS customer managed key",
+      "configurationRequestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "CreateSession",
+          "paths": [
+            {
+              "path": "$.encryptionKeyArn"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "GetSession",
+          "paths": [
+            {
+              "path": "$.sessionIdentifier"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "The `$.encryptionKeyArn` request parameter of `CreateSession` lets you specify the AWS KMS key that encrypts the data in your Amazon Bedrock session. Encrypting that data with a customer managed key gives you full control over key lifecycle and permissions.",
+          "mitigationGoalId": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "4c2adf26-2895-4c1a-9fce-1b3f83df5261"
+        },
+        {
+          "type": "THREAT",
+          "id": "30d8f99b-bf52-557d-bdfc-38bb428ff4c1"
+        },
+        {
+          "type": "THREAT",
+          "id": "45533873-460d-53a8-9ae6-bf3e7eef9ed1"
+        },
+        {
+          "type": "THREAT",
+          "id": "b8ba84b3-ebae-555d-87a4-633c29b6b31f"
+        },
+        {
+          "type": "THREAT",
+          "id": "ce1ba532-c858-521e-b1de-9529f830a151"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "508ed2f1-29b5-5dde-9019-7ee2ad0c68a9"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "5d7f391a-6325-53ec-a671-e8f94db2b0a4"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "a8bf2e7a-0f58-54bc-9018-30e662cf96e4"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:21Z",
+      "lastUpdateTime": "2026-12-18T21:53:30Z"
+    },
+    {
+      "id": "aec23593-443f-5336-a68b-8e92a5c7084e",
+      "alias": "Mitigation.BEDROCK-AGENT-RUNTIME.Session.2",
+      "statement": "An Amazon Bedrock session should be tagged with information that describes the owner and purpose",
+      "configurationRequestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "CreateSession",
+          "paths": [
+            {
+              "path": "$.tags{key}"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "TagResource",
+          "paths": [
+            {
+              "path": "$.tags{key}"
+            }
+          ]
+        }
+      ],
+      "verificationRequestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "ListTagsForResource",
+          "paths": [
+            {
+              "path": "$.resourceArn"
+            }
+          ]
+        }
+      ],
+      "mitigationContext": [
+        {
+          "type": "SCOPING",
+          "context": "You tag a session through `$.tags{key}`, the tag keys of the key-to-value map that `CreateSession` accepts, or by calling `TagResource` on an existing session. Owner and purpose tags help track ownership and the business function each session supports.",
+          "mitigationGoalId": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "MITIGATION_GOAL",
+          "id": "b9eee9e5-3c50-4204-a124-d5dadf66d5be"
+        },
+        {
+          "type": "THREAT",
+          "id": "44e3cb40-0129-56e1-9227-88e7002d8312"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "a16507db-8446-52d6-866f-6d4e1f132f9f"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "e8f08cf8-744e-5fe9-a5c4-c82fb231f556"
+        },
+        {
+          "type": "IMPLEMENTATION",
+          "id": "ff188dee-c279-53b5-91f3-10ae494e7052"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:21Z",
+      "lastUpdateTime": "2026-12-14T15:17:21Z"
+    }
+  ],
+  "threats": [
+    {
+      "id": "a3046996-7273-549b-b587-3d101c196dfc",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.1",
+      "source": "Untrusted IAM principal",
+      "prerequisites": "operating from a governed VPC network",
+      "threatAction": "can use the governed VPC network to make Amazon Bedrock service API calls",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "GetInvocationStep",
+          "paths": [
+            {
+              "path": "$.invocationIdentifier"
+            },
+            {
+              "path": "$.invocationStepId"
+            },
+            {
+              "path": "$.sessionIdentifier"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "InvokeAgent",
+          "paths": [
+            {
+              "path": "$.agentAliasId"
+            },
+            {
+              "path": "$.agentId"
+            },
+            {
+              "path": "$.inputText"
+            },
+            {
+              "path": "$.sessionState.files[*].source.byteContent.data"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "InvokeFlow",
+          "paths": [
+            {
+              "path": "$.flowAliasIdentifier"
+            },
+            {
+              "path": "$.flowIdentifier"
+            },
+            {
+              "path": "$.inputs[*].content.document"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "PutInvocationStep",
+          "paths": [
+            {
+              "path": "$.payload.contentBlocks[*].image.source.bytes"
+            },
+            {
+              "path": "$.payload.contentBlocks[*].text"
+            },
+            {
+              "path": "$.sessionIdentifier"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "Retrieve",
+          "paths": [
+            {
+              "path": "$.knowledgeBaseId"
+            },
+            {
+              "path": "$.retrievalQuery.text"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Bedrock is reachable from your VPC through an interface VPC endpoint (powered by AWS PrivateLink), for Agents Runtime API calls. An IAM principal from outside your organization can use that network path to make Amazon Bedrock API calls with its own credentials. That access enables transfer of data from your VPC to Amazon Bedrock agents, flows and sessions in an AWS account outside your organization.",
+          "potentialThreatId": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "bb896b11-55b3-49d5-9934-a283f38a8e51"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e9b7b8e4-d0f4-58bb-af17-46b428195e38"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1537",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-14T15:17:20Z",
+      "lastUpdateTime": "2026-12-14T15:17:20Z"
+    },
+    {
+      "id": "d45224e8-a6f1-514a-afa6-d199fc6a7047",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions on untrusted Amazon Bedrock resources",
+      "threatAction": "can interact with those untrusted resources from a governed VPC network",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "GetInvocationStep",
+          "paths": [
+            {
+              "path": "$.invocationStepId"
+            },
+            {
+              "path": "$.sessionIdentifier"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "InvokeAgent",
+          "paths": [
+            {
+              "path": "$.agentAliasId"
+            },
+            {
+              "path": "$.agentId"
+            },
+            {
+              "path": "$.inputText"
+            },
+            {
+              "path": "$.sessionState.files[*].source.byteContent.data"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "InvokeFlow",
+          "paths": [
+            {
+              "path": "$.flowAliasIdentifier"
+            },
+            {
+              "path": "$.flowIdentifier"
+            },
+            {
+              "path": "$.inputs[*].content.document"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "PutInvocationStep",
+          "paths": [
+            {
+              "path": "$.payload.contentBlocks[*].image.source.bytes"
+            },
+            {
+              "path": "$.payload.contentBlocks[*].text"
+            },
+            {
+              "path": "$.sessionIdentifier"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "Retrieve",
+          "paths": [
+            {
+              "path": "$.knowledgeBaseId"
+            },
+            {
+              "path": "$.retrievalQuery.text"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Amazon Bedrock API calls from your VPCs can target agent aliases, flow aliases, knowledge bases and sessions in another account. Using credentials with permissions on such a resource, an IAM principal can exchange data with it through operations such as `InvokeAgent`, `InvokeFlow` and `Retrieve`.",
+          "potentialThreatId": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "f7a2c91d-3e84-4b6f-a519-8d4e0c7b2f63"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "27defbd9-39c5-5380-8d69-1007e55b57c6"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1537",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-14T15:17:20Z",
+      "lastUpdateTime": "2026-12-14T15:17:20Z"
+    },
+    {
+      "id": "9ed073ee-47df-573b-8fae-a60afef1a3bf",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.KnowledgeBase.1",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create or modify data in an Amazon Bedrock knowledge base's session context",
+      "threatAction": "can encrypt the session context with key material outside the AWS account owner's control",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "RetrieveAndGenerate",
+          "paths": [
+            {
+              "path": "$.sessionConfiguration.kmsKeyArn"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "RetrieveAndGenerateStream",
+          "paths": [
+            {
+              "path": "$.sessionConfiguration.kmsKeyArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to query your knowledge base and generate responses chooses the KMS key that encrypts the session context by setting `$.sessionConfiguration.kmsKeyArn`. If that key material sits outside your control, its holder can later revoke or delete it and leave that session context unreadable.",
+          "potentialThreatId": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c7ca74fb-2267-592f-9a73-8bb50824027d"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "e7b9c2f4-8d6a-4e3f-9b5c-1a7d8e4f9c2b"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "13d98551-6fc3-534f-9560-415b2f3c6aa4"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1486",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-14T15:17:34Z",
+      "lastUpdateTime": "2026-12-18T21:53:43Z"
+    },
+    {
+      "id": "b9821b8a-29f4-5ca1-8858-c9803c4c4fb8",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.KnowledgeBase.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create or modify an Amazon Bedrock knowledge base's session context",
+      "threatAction": "can encrypt the session context with an AWS owned KMS key, limiting your ability to govern the key's policy and lifecycle and to audit key usage through CloudTrail",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "RetrieveAndGenerate",
+          "paths": [
+            {
+              "path": "$.sessionConfiguration.kmsKeyArn"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "RetrieveAndGenerateStream",
+          "paths": [
+            {
+              "path": "$.sessionConfiguration.kmsKeyArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to create or modify your Amazon Bedrock knowledge base's session context chooses whether the AWS owned key protects it at rest. You cannot govern that key's policy or lifecycle, and the service's use of it produces no CloudTrail events in your account.",
+          "potentialThreatId": "29023478-af56-4003-b329-679ec57b7890"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c7ca74fb-2267-592f-9a73-8bb50824027d"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "29023478-af56-4003-b329-679ec57b7890"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "13d98551-6fc3-534f-9560-415b2f3c6aa4"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:34Z",
+      "lastUpdateTime": "2026-12-18T21:53:43Z"
+    },
+    {
+      "id": "23326fcd-9295-5b1c-97e4-82a124579f7d",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.KnowledgeBase.3",
+      "source": "My IAM principal",
+      "prerequisites": "with IAM permissions on an untrusted Amazon Bedrock knowledge base",
+      "threatAction": "can interact with the untrusted knowledge base, including sending data to it or receiving data from it",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "Retrieve",
+          "paths": [
+            {
+              "path": "$.knowledgeBaseId"
+            },
+            {
+              "path": "$.retrievalQuery.image.inlineContent"
+            },
+            {
+              "path": "$.retrievalQuery.text"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "A managed Amazon Bedrock knowledge base in an account outside your organization can grant your principals access through a resource-based policy. Your principals with IAM permissions on it can call `Retrieve` to send query content in `$.retrievalQuery.text` or `$.retrievalQuery.image.inlineContent` and receive the chunks it returns.",
+          "potentialThreatId": "42fa0510-0f71-4807-99a8-5c66bb35ed3b"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c7ca74fb-2267-592f-9a73-8bb50824027d"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "42fa0510-0f71-4807-99a8-5c66bb35ed3b"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "7710f2a9-4b34-5dc6-b845-59e2699881a7"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1537",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-14T15:17:34Z",
+      "lastUpdateTime": "2026-12-18T21:53:43Z"
+    },
+    {
+      "id": "34bf8c4f-d1bb-5aa6-9ffe-3249230126ac",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.KnowledgeBase.4",
+      "source": "IAM principal",
+      "prerequisites": "with unintended IAM permissions to read conversation history from an Amazon Bedrock knowledge base's session context that does not use a KMS customer managed key for encryption at rest",
+      "threatAction": "can read conversation history in the session context",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "RetrieveAndGenerate",
+          "paths": [
+            {
+              "path": "$.input.text"
+            },
+            {
+              "path": "$.sessionConfiguration.kmsKeyArn"
+            },
+            {
+              "path": "$.sessionId"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "RetrieveAndGenerateStream",
+          "paths": [
+            {
+              "path": "$.input.text"
+            },
+            {
+              "path": "$.sessionConfiguration.kmsKeyArn"
+            },
+            {
+              "path": "$.sessionId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Without a customer managed key, your knowledge base's session context is encrypted under an AWS owned key that you cannot audit or disable. An IAM principal holding the permission to call operations such as `RetrieveAndGenerate` and `RetrieveAndGenerateStream` with the session's `$.sessionId` can read that context in plaintext.",
+          "potentialThreatId": "7d2c69ce-12c0-4002-bbf5-c87e441091fa"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c7ca74fb-2267-592f-9a73-8bb50824027d"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "7d2c69ce-12c0-4002-bbf5-c87e441091fa"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "13d98551-6fc3-534f-9560-415b2f3c6aa4"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1213",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-18T02:48:41Z",
+      "lastUpdateTime": "2026-12-18T21:53:43Z"
+    },
+    {
+      "id": "5dd3c56a-965a-51da-8f5c-a17f22cc9e99",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.KnowledgeBase.5",
+      "source": "IAM principal",
+      "prerequisites": "with unintended IAM permissions to read conversation history from an Amazon Bedrock knowledge base's session context that has been encrypted with an AWS owned KMS key",
+      "threatAction": "can read conversation history in the session context",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "RetrieveAndGenerate",
+          "paths": [
+            {
+              "path": "$.retrieveAndGenerateConfiguration.knowledgeBaseConfiguration.knowledgeBaseId"
+            },
+            {
+              "path": "$.sessionId"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "RetrieveAndGenerateStream",
+          "paths": [
+            {
+              "path": "$.retrieveAndGenerateConfiguration.knowledgeBaseConfiguration.knowledgeBaseId"
+            },
+            {
+              "path": "$.sessionId"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "By default, your Amazon Bedrock knowledge base's session context is encrypted at rest with an AWS owned key. That key type gives you no key policy to govern, no audit record of key use, and no control over the key lifecycle, so an IAM principal granted broader permissions than intended can retrieve it in plaintext.",
+          "potentialThreatId": "b83032c6-f137-4e8d-90c0-37db78e86320"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c7ca74fb-2267-592f-9a73-8bb50824027d"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "b83032c6-f137-4e8d-90c0-37db78e86320"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "13d98551-6fc3-534f-9560-415b2f3c6aa4"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1213",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-18T23:39:29Z",
+      "lastUpdateTime": "2026-12-18T23:39:29Z"
+    },
+    {
+      "id": "45533873-460d-53a8-9ae6-bf3e7eef9ed1",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.Session.1",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create an Amazon Bedrock session",
+      "threatAction": "can encrypt the session metadata and the conversation history stored in its invocation steps with key material outside the AWS account owner's control",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "CreateSession",
+          "paths": [
+            {
+              "path": "$.encryptionKeyArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to create an Amazon Bedrock session chooses the KMS key that encrypts the session data by setting `$.encryptionKeyArn`. If that key material sits outside your control, its holder can later revoke or delete it and leave your session data unreadable.",
+          "potentialThreatId": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "26795ac3-4214-4d7a-8f89-5423851b43e8"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "e7b9c2f4-8d6a-4e3f-9b5c-1a7d8e4f9c2b"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "c6f8e2b4-7d9a-4f3c-8e5b-2a7d9c1e4f6a"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1302aef-1122-5223-92ce-82a1913348f4"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1486",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-14T15:17:21Z",
+      "lastUpdateTime": "2026-12-18T21:53:30Z"
+    },
+    {
+      "id": "44e3cb40-0129-56e1-9227-88e7002d8312",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.Session.2",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create or modify an Amazon Bedrock session",
+      "threatAction": "can configure the session without required tagging information",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "CreateSession",
+          "paths": [
+            {
+              "path": "$.tags{key}"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "UntagResource",
+          "paths": [
+            {
+              "path": "$.tagKeys[*]"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal with permissions to create or modify an Amazon Bedrock session can omit the required tags, or remove them later through `UntagResource`. A session left without those tags still stores conversation history and may fall outside ownership attribution, cost allocation, and compliance inventory.",
+          "potentialThreatId": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "274ce981-ff11-45a1-8609-291d91ac51d3"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "aec23593-443f-5336-a68b-8e92a5c7084e"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:21Z",
+      "lastUpdateTime": "2026-12-14T15:17:21Z"
+    },
+    {
+      "id": "30d8f99b-bf52-557d-bdfc-38bb428ff4c1",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.Session.3",
+      "source": "IAM principal",
+      "prerequisites": "with IAM permissions to create an Amazon Bedrock session",
+      "threatAction": "can encrypt its session data with an AWS owned KMS key, limiting your ability to govern the key's policy and lifecycle",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "CreateSession",
+          "paths": [
+            {
+              "path": "$.encryptionKeyArn"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "An IAM principal able to create your Amazon Bedrock session chooses whether the AWS owned key protects its session data at rest. You cannot govern that key's policy or lifecycle.",
+          "potentialThreatId": "29023478-af56-4003-b329-679ec57b7890"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "29023478-af56-4003-b329-679ec57b7890"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "d5880a1f-77bb-4207-be0a-37840d932bd0"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1302aef-1122-5223-92ce-82a1913348f4"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:21Z",
+      "lastUpdateTime": "2026-12-18T21:53:30Z"
+    },
+    {
+      "id": "ce1ba532-c858-521e-b1de-9529f830a151",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.Session.4",
+      "source": "IAM principal",
+      "prerequisites": "with unintended IAM permissions to read session metadata and conversation history from an Amazon Bedrock session that does not use a KMS customer managed key for encryption at rest",
+      "threatAction": "can read session metadata and conversation history in the session",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "CreateSession",
+          "paths": [
+            {
+              "path": "$.encryptionKeyArn"
+            }
+          ]
+        },
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "GetSession",
+          "paths": [
+            {
+              "path": "$.sessionIdentifier"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "Without a customer managed key, your session's metadata and conversation history are encrypted under AWS owned keys that you cannot disable or govern by key policy. An IAM principal holding the permission to call operations such as `GetSession` and `GetInvocationStep` can read that data in plaintext.",
+          "potentialThreatId": "7d2c69ce-12c0-4002-bbf5-c87e441091fa"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "7d2c69ce-12c0-4002-bbf5-c87e441091fa"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1302aef-1122-5223-92ce-82a1913348f4"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1530",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-14T15:17:21Z",
+      "lastUpdateTime": "2026-12-18T23:39:15Z"
+    },
+    {
+      "id": "b8ba84b3-ebae-555d-87a4-633c29b6b31f",
+      "alias": "Threat.BEDROCK-AGENT-RUNTIME.Session.5",
+      "source": "IAM principal",
+      "prerequisites": "with unintended IAM permissions to read session metadata from an Amazon Bedrock session that has been encrypted with an AWS owned KMS key",
+      "threatAction": "can read session metadata in the session",
+      "requestParameters": [
+        {
+          "service": "bedrock-agent-runtime",
+          "operation": "GetSession",
+          "paths": [
+            {
+              "path": "$.sessionIdentifier"
+            }
+          ]
+        }
+      ],
+      "threatContext": [
+        {
+          "type": "SCOPING",
+          "context": "By default, your Amazon Bedrock session's metadata is encrypted at rest with an AWS owned key. That key type gives you no key policy to govern and no control over the key lifecycle, so an IAM principal granted broader permissions than intended can retrieve it in plaintext.",
+          "potentialThreatId": "b83032c6-f137-4e8d-90c0-37db78e86320"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "POTENTIAL_THREAT",
+          "id": "b83032c6-f137-4e8d-90c0-37db78e86320"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "b9d4e6f2-8a7c-4e3b-9f5d-2c8a1e6b4f7c"
+        },
+        {
+          "type": "THREAT_IMPACT",
+          "id": "248a14ef-26fb-4c4a-a4b3-3c1b1325e427"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1302aef-1122-5223-92ce-82a1913348f4"
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1530",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        },
+        {
+          "type": "FRAMEWORK",
+          "id": "T1048",
+          "framework": {
+            "name": "MITRE ATT&CK",
+            "version": "18.1"
+          }
+        }
+      ],
+      "createTime": "2026-12-16T11:39:54Z",
+      "lastUpdateTime": "2026-12-18T21:53:30Z"
+    }
+  ],
+  "implementations": [
+    {
+      "id": "41ccb84b-ac29-52a1-98a7-a4d5982dc45e",
+      "alias": "Implementation.BEDROCK-AGENT-RUNTIME.1",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:ResourceOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:ResourceAccount"
+                    },
+                    {
+                      "key": "aws:ResourceOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends using your VPC endpoint policy to govern Amazon Bedrock API calls made through the endpoint with the `aws:ResourceOrgID` condition key. As a result, calls to Amazon Bedrock resources outside your organization are restricted, while AWS services acting on your behalf (`aws:PrincipalIsAWSService`) remain exempt.",
+          "mitigationId": "27defbd9-39c5-5380-8d69-1007e55b57c6"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted resources, use the `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, or `aws:ResourceAccount` condition keys. These scope access to resources that belong to a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-resource",
+              "title": "Establishing a resource perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/bedrock_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: Amazon Bedrock data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "27defbd9-39c5-5380-8d69-1007e55b57c6"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:20Z",
+      "lastUpdateTime": "2026-12-14T15:17:20Z"
+    },
+    {
+      "id": "c4654290-6e4a-50e5-bfdd-5eb5b9d071e8",
+      "alias": "Implementation.BEDROCK-AGENT-RUNTIME.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::NETWORK_ACTIVITY_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "GetInvocationStep"
+            },
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "InvokeAgent"
+            },
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "InvokeFlow"
+            },
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "PutInvocationStep"
+            },
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "Retrieve"
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording Amazon Bedrock API calls made through your VPC endpoints, which are logged with an `eventSource` of `bedrock.amazonaws.com`. Each event shows the account and principal that made the call, in `userIdentity`, and which operation they called. A call that violates your VPC endpoint policy carries an `errorCode` of `VpceAccessDenied`, helping you detect attempts to reach untrusted resources.",
+          "mitigationId": "27defbd9-39c5-5380-8d69-1007e55b57c6"
+        },
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording Amazon Bedrock API calls made through your VPC endpoints, which are logged with an `eventSource` of `bedrock.amazonaws.com`. Each event shows the account and principal that made the call, in `userIdentity`, and which operation they called, helping you detect calls made by untrusted identities. A call that violates your VPC endpoint policy carries an `errorCode` of `VpceAccessDenied`, which you can filter on.",
+          "mitigationId": "e9b7b8e4-d0f4-58bb-af17-46b428195e38"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "27defbd9-39c5-5380-8d69-1007e55b57c6"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e9b7b8e4-d0f4-58bb-af17-46b428195e38"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:20Z",
+      "lastUpdateTime": "2026-12-14T15:17:20Z"
+    },
+    {
+      "id": "ac0437f5-0ade-5103-a6a9-d8dcd6d92243",
+      "alias": "Implementation.BEDROCK-AGENT-RUNTIME.3",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::*::*::RESOURCE_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalIsAWSService"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:PrincipalOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:PrincipalAccount"
+                    },
+                    {
+                      "key": "aws:PrincipalOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "governedResourceType": "AWS::EC2::VPCEndpoint"
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends governing Amazon Bedrock API calls with the `aws:PrincipalOrgID` condition key in your VPC endpoint policy, while exempting AWS services acting on your behalf (`aws:PrincipalIsAWSService`). As a result, identities outside your organization are restricted from making Amazon Bedrock API calls through your network.",
+          "mitigationId": "e9b7b8e4-d0f4-58bb-af17-46b428195e38"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted identities, use the `aws:PrincipalOrgID`, `aws:PrincipalOrgPaths`, or `aws:PrincipalAccount` condition keys. These scope access to IAM principals within a particular organization, specific organizational units, or a specific AWS account, respectively. Use `aws:PrincipalIsAWSService` to allow AWS services to use their service principals to send requests from your network. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-identity",
+              "title": "Establishing an identity perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/vpc_endpoint_policies/bedrock_endpoint_policy.json",
+              "title": "VPC endpoint policy sample: Amazon Bedrock data perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "MITIGATION",
+          "id": "e9b7b8e4-d0f4-58bb-af17-46b428195e38"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:20Z",
+      "lastUpdateTime": "2026-12-14T15:17:20Z"
+    },
+    {
+      "id": "2aa850ac-98c3-5b73-a0d5-65cc5d437a4e",
+      "alias": "Implementation.BEDROCK-AGENT-RUNTIME.KnowledgeBase.1",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "*"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:ResourceOrgID",
+                  "alternatives": [
+                    {
+                      "key": "aws:ResourceAccount"
+                    },
+                    {
+                      "key": "aws:ResourceOrgPaths"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends applying the `aws:ResourceOrgID` condition key in a service control policy (SCP) to govern Amazon Bedrock API calls. As a result, your identities are restricted from accessing knowledge bases outside your organization, except through a pre-signed URL that `GetDocumentContent` returns.",
+          "mitigationId": "7710f2a9-4b34-5dc6-b845-59e2699881a7"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "To restrict access to trusted resources, use the `aws:ResourceOrgID`, `aws:ResourceOrgPaths`, or `aws:ResourceAccount` condition keys. These scope access to resources that belong to a particular organization, specific organizational units, or a specific AWS account, respectively. Choose the condition key that matches the granularity of the restriction you want to enforce.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_data-perimeters.html#access_policies_data-perimeters-resource",
+              "title": "Establishing a resource perimeter"
+            },
+            {
+              "href": "https://github.com/aws-samples/data-perimeter-policy-examples/blob/main/service_control_policies/resource_perimeter_scp.json",
+              "title": "SCP sample: resource perimeter policy"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c7ca74fb-2267-592f-9a73-8bb50824027d"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "7710f2a9-4b34-5dc6-b845-59e2699881a7"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:34Z",
+      "lastUpdateTime": "2026-12-14T15:17:34Z"
+    },
+    {
+      "id": "f65e8bcb-b4ac-57e2-ad19-9bbdadd11157",
+      "alias": "Implementation.BEDROCK-AGENT-RUNTIME.KnowledgeBase.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::DATA_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "RetrieveAndGenerate",
+              "requestParameters": [
+                {
+                  "path": "$.sessionConfiguration.kmsKeyArn"
+                }
+              ]
+            },
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "RetrieveAndGenerateStream",
+              "requestParameters": [
+                {
+                  "path": "$.sessionConfiguration.kmsKeyArn"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording `RetrieveAndGenerate` and `RetrieveAndGenerateStream` calls together with `$.sessionConfiguration.kmsKeyArn`, the AWS KMS key that encrypts the knowledge base's session context. Recording those calls helps you detect a session context created without a key in the request. Resolving the key that a request names shows whether it is a customer managed key in your account and whether its key material is imported or held in an external key store.",
+          "mitigationId": "13d98551-6fc3-534f-9560-415b2f3c6aa4"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Enforcing a customer managed key governs which key protects the data. It does not record which permitted principals read that data. The data events this guide monitors record the calls it names. CloudTrail does not log data events by default, and they are high volume. To scope log volume and cost, add advanced event selectors to the trail or event data store. Filter `resources.ARN` to the governed resources, using `Equals` for exact ARNs or `StartsWith` for a naming prefix. Filter `eventName` to the operations this guide monitors. A `readOnly` filter selects by CloudTrail's read or write classification, not by this guide's operation set, so do not rely on it alone. A trail or event data store accepts at most 500 values across all advanced event selector conditions.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/filtering-data-events.html",
+              "title": "Filtering data events by using advanced event selectors"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html",
+              "title": "Logging data events"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/WhatIsCloudTrail-Limits.html",
+              "title": "Quotas in AWS CloudTrail"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "c7ca74fb-2267-592f-9a73-8bb50824027d"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "13d98551-6fc3-534f-9560-415b2f3c6aa4"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:34Z",
+      "lastUpdateTime": "2026-12-18T21:53:43Z"
+    },
+    {
+      "id": "508ed2f1-29b5-5dde-9019-7ee2ad0c68a9",
+      "alias": "Implementation.BEDROCK-AGENT-RUNTIME.Session.1",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::Bedrock::Session",
+              "properties": [
+                {
+                  "path": "$.EncryptionKeyArn"
+                }
+              ]
+            }
+          ],
+          "governedApiOperations": [
+            {
+              "service": "kms",
+              "operation": "DescribeKey",
+              "requestParameters": [
+                {
+                  "path": "$.KeyId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.KeyMetadata.KeyManager",
+                  "expectedValue": "CUSTOMER"
+                },
+                {
+                  "path": "$.KeyMetadata.AWSAccountId"
+                },
+                {
+                  "path": "$.KeyMetadata.Origin"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating `$.EncryptionKeyArn`, the KMS key that encrypts the session's data, before provisioning. Requiring a customer managed key in your account, with key material that is neither imported nor held in an external key store, helps prevent an Amazon Bedrock session from being provisioned without a key whose policy, lifecycle, and key material you control.",
+          "mitigationId": "e1302aef-1122-5223-92ce-82a1913348f4"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1302aef-1122-5223-92ce-82a1913348f4"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:21Z",
+      "lastUpdateTime": "2026-12-14T15:17:21Z"
+    },
+    {
+      "id": "5d7f391a-6325-53ec-a671-e8f94db2b0a4",
+      "alias": "Implementation.BEDROCK-AGENT-RUNTIME.Session.2",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::CloudTrail::Trail::DATA_EVENT",
+      "implementationGuide": {
+        "cloudtrailEvent": {
+          "monitoredOperations": [
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "GetInvocationStep"
+            },
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "GetSession"
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends recording `GetSession` and `GetInvocationStep` calls against your Amazon Bedrock session, along with the identity that made each call. Recording those calls helps you detect and investigate authorized-but-unexpected access to the data protected by your customer managed key.",
+          "mitigationId": "e1302aef-1122-5223-92ce-82a1913348f4"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Enforcing a customer managed key governs which key protects the data. It does not record which permitted principals read that data. The data events this guide monitors record the calls it names. CloudTrail does not log data events by default, and they are high volume. To scope log volume and cost, add advanced event selectors to the trail or event data store. Filter `resources.ARN` to the governed resources, using `Equals` for exact ARNs or `StartsWith` for a naming prefix. Filter `eventName` to the operations this guide monitors. A `readOnly` filter selects by CloudTrail's read or write classification, not by this guide's operation set, so do not rely on it alone. A trail or event data store accepts at most 500 values across all advanced event selector conditions.",
+          "links": [
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/filtering-data-events.html",
+              "title": "Filtering data events by using advanced event selectors"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/logging-data-events-with-cloudtrail.html",
+              "title": "Logging data events"
+            },
+            {
+              "href": "https://docs.aws.amazon.com/awscloudtrail/latest/userguide/WhatIsCloudTrail-Limits.html",
+              "title": "Quotas in AWS CloudTrail"
+            }
+          ]
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1302aef-1122-5223-92ce-82a1913348f4"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:21Z",
+      "lastUpdateTime": "2026-12-18T21:53:30Z"
+    },
+    {
+      "id": "a8bf2e7a-0f58-54bc-9018-30e662cf96e4",
+      "alias": "Implementation.BEDROCK-AGENT-RUNTIME.Session.3",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "ListSessions",
+              "requestParameters": [
+                {
+                  "path": "$.nextToken"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.sessionSummaries[*].sessionArn"
+                },
+                {
+                  "path": "$.nextToken"
+                }
+              ]
+            },
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "GetSession",
+              "requestParameters": [
+                {
+                  "path": "$.sessionIdentifier"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.encryptionKeyArn"
+                }
+              ]
+            },
+            {
+              "service": "kms",
+              "operation": "DescribeKey",
+              "requestParameters": [
+                {
+                  "path": "$.KeyId"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.KeyMetadata.KeyManager",
+                  "expectedValue": "CUSTOMER"
+                },
+                {
+                  "path": "$.KeyMetadata.AWSAccountId"
+                },
+                {
+                  "path": "$.KeyMetadata.Origin"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.encryptionKeyArn`, the KMS key that encrypts your Amazon Bedrock session data, and resolving `$.KeyMetadata.KeyManager`, `$.KeyMetadata.AWSAccountId`, and `$.KeyMetadata.Origin` for that key. Flagging sessions whose key is not a customer managed key in your account, or whose key material is imported or held in an external key store, helps you detect where you do not control the key policy, lifecycle, or key material.",
+          "mitigationId": "e1302aef-1122-5223-92ce-82a1913348f4"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "e1302aef-1122-5223-92ce-82a1913348f4"
+        }
+      ],
+      "createTime": "2026-12-17T22:24:00Z",
+      "lastUpdateTime": "2026-12-17T22:24:00Z"
+    },
+    {
+      "id": "e8f08cf8-744e-5fe9-a5c4-c82fb231f556",
+      "alias": "Implementation.BEDROCK-AGENT-RUNTIME.Session.4",
+      "behavior": "PROACTIVE",
+      "implementationType": "AWS::CloudFormation::Type::HOOK",
+      "implementationGuide": {
+        "cloudformationHook": {
+          "governedResourceProperties": [
+            {
+              "resourceType": "AWS::Bedrock::Session",
+              "properties": [
+                {
+                  "path": "$.Tags[*].Key"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends validating, before provisioning, that `$.Tags[*].Key` declares owner and purpose tags. Requiring those tags helps prevent an Amazon Bedrock session that omits them from being provisioned and helps keep ownership and business function attributable.",
+          "mitigationId": "aec23593-443f-5336-a68b-8e92a5c7084e"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "aec23593-443f-5336-a68b-8e92a5c7084e"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:21Z",
+      "lastUpdateTime": "2026-12-14T15:17:21Z"
+    },
+    {
+      "id": "ff188dee-c279-53b5-91f3-10ae494e7052",
+      "alias": "Implementation.BEDROCK-AGENT-RUNTIME.Session.5",
+      "behavior": "DETECTIVE",
+      "implementationType": "AWS::Config::ConfigRule",
+      "implementationGuide": {
+        "configRule": {
+          "ruleType": "PERIODIC",
+          "governedApiOperations": [
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "ListSessions",
+              "requestParameters": [
+                {
+                  "path": "$.nextToken"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.sessionSummaries[*].sessionArn"
+                },
+                {
+                  "path": "$.nextToken"
+                }
+              ]
+            },
+            {
+              "service": "bedrock-agent-runtime",
+              "operation": "ListTagsForResource",
+              "requestParameters": [
+                {
+                  "path": "$.resourceArn"
+                }
+              ],
+              "responseParameters": [
+                {
+                  "path": "$.tags{key}"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends reading `$.tags{key}` on each Amazon Bedrock session listed through `$.sessionSummaries[*].sessionArn` and flagging any that omit your required owner and purpose tag keys. Surfacing those resources helps you attribute each Amazon Bedrock session to an accountable owner and the business function it supports.",
+          "mitigationId": "aec23593-443f-5336-a68b-8e92a5c7084e"
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "aec23593-443f-5336-a68b-8e92a5c7084e"
+        }
+      ],
+      "createTime": "2026-12-17T22:24:00Z",
+      "lastUpdateTime": "2026-12-17T22:24:00Z"
+    },
+    {
+      "id": "a16507db-8446-52d6-866f-6d4e1f132f9f",
+      "alias": "Implementation.BEDROCK-AGENT-RUNTIME.Session.6",
+      "behavior": "PREVENTIVE",
+      "implementationType": "AWS::Organizations::Policy::SERVICE_CONTROL_POLICY",
+      "implementationGuide": {
+        "authorizationPolicy": {
+          "governedIamPermissions": [
+            {
+              "actions": [
+                {
+                  "action": "bedrock:CreateSession"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "bedrock:TagResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:bedrock:*:*:session/*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:RequestTag/owner"
+                },
+                {
+                  "key": "aws:RequestTag/purpose"
+                },
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            },
+            {
+              "actions": [
+                {
+                  "action": "bedrock:UntagResource"
+                }
+              ],
+              "resources": [
+                {
+                  "resource": "arn:aws:bedrock:*:*:session/*"
+                }
+              ],
+              "conditionKeys": [
+                {
+                  "key": "aws:TagKeys"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "implementationContext": [
+        {
+          "type": "SCOPING",
+          "context": "This implementation guidance recommends restricting `bedrock:CreateSession` and `bedrock:TagResource` with the `aws:RequestTag/owner`, `aws:RequestTag/purpose`, and `aws:TagKeys` condition keys in a service control policy (SCP). These conditions help prevent creating or tagging an Amazon Bedrock session without the owner and purpose tag keys, or removing them through `bedrock:UntagResource`.",
+          "mitigationId": "aec23593-443f-5336-a68b-8e92a5c7084e"
+        },
+        {
+          "type": "REFERENCE",
+          "context": "Use `aws:RequestTag/owner` and `aws:RequestTag/purpose` so that a request omitting either one is denied. Use `aws:TagKeys` to require each key in its exact case because the tag-key portion of `aws:RequestTag/tag-key` is not case-sensitive. Also use `aws:TagKeys` on the untag action so that a request removing either key is denied."
+        }
+      ],
+      "mappings": [
+        {
+          "type": "ENTITY",
+          "id": "ac0b90ae-effd-5afb-b6d4-c3419447d013"
+        },
+        {
+          "type": "MITIGATION",
+          "id": "aec23593-443f-5336-a68b-8e92a5c7084e"
+        }
+      ],
+      "createTime": "2026-12-14T15:17:21Z",
+      "lastUpdateTime": "2026-12-14T15:17:21Z"
+    }
+  ]
+}
